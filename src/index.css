@@ -6,8 +6,15 @@
 }
 
 @layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+
   html {
-    background-color: #faf8f4;
+    background-color: #f8f5ef;
     color: #1f1a16;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -15,31 +22,16 @@
   }
 
   body {
-    margin: 0;
-    min-height: 100vh;
-    background-image: radial-gradient(
-      circle at 50% 0%,
-      rgba(242, 184, 128, 0.14) 0%,
-      rgba(250, 248, 244, 0) 52%
-    );
+    /* Subtle sticker-sheet backing dot pattern */
+    background-color: #f8f5ef;
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(242, 184, 128, 0.16) 0%, rgba(248, 245, 239, 0) 50%),
+      radial-gradient(#e2dad0 1px, transparent 1px);
+    background-size: 100% 100%, 22px 22px;
   }
 
   ::selection {
     background-color: #fde4cc;
     color: #1f1a16;
   }
-}
-
-@keyframes gentle-float {
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-.animate-gentle-float {
-  animation: gentle-float 3s ease-in-out infinite;
 }

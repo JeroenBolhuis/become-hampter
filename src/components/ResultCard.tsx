@@ -77,10 +77,10 @@ export function ResultCard({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF3E6] px-2.5 py-0.5 text-xs font-semibold text-[#B5591C]">
+    <div className="space-y-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 truncate">
+          <span className="inline-flex items-center rounded-full bg-[#FFF3E6] px-2.5 py-0.5 text-xs font-semibold text-[#B5591C]">
             Fresh hampter
           </span>
           <span className="ml-2 text-xs text-[#857A70]">
@@ -90,25 +90,20 @@ export function ResultCard({
 
         <button
           type="button"
-          onPointerDown={() => setShowOriginal(true)}
-          onPointerUp={() => setShowOriginal(false)}
-          onPointerLeave={() => setShowOriginal(false)}
           onClick={() => setShowOriginal((v) => !v)}
-          className="rounded-lg border border-[#E5DED4] bg-white px-2.5 py-1 text-xs font-medium text-[#5C534B] transition hover:border-[#D4CBBF] hover:text-[#1F1A16]"
+          className="shrink-0 rounded-lg border border-[#E5DED4] bg-white px-2.5 py-1 text-xs font-medium text-[#5C534B] transition hover:border-[#D4CBBF] hover:text-[#1F1A16]"
         >
-          {showOriginal ? 'Showing original' : 'Compare original'}
+          {showOriginal ? 'Show hampter' : 'Peek original'}
         </button>
       </div>
 
-      <div className="relative mx-auto aspect-square w-full max-w-md overflow-hidden rounded-2xl border border-[#E8E2D9] bg-[#FAF8F4] shadow-[0_6px_24px_rgba(31,26,22,0.06)]">
+      {/* Die-cut sticker style result frame */}
+      <div className="relative mx-auto aspect-square w-full max-w-[260px] overflow-hidden rounded-[28px] border-[6px] border-white bg-[#FAF8F4] shadow-[0_8px_24px_rgba(31,26,22,0.1)] ring-1 ring-[#E8E2D9] sm:max-w-[290px]">
         <img
           src={showOriginal ? originalUrl : resultUrl}
           alt={showOriginal ? 'Original uploaded photo' : 'Generated hampter'}
           className="h-full w-full object-contain"
         />
-        <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-[#1F1A16]/70 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-xs">
-          {showOriginal ? 'Original' : 'Hampter'}
-        </span>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2">
@@ -130,14 +125,14 @@ export function ResultCard({
         >
           <Sticker className="h-3.5 w-3.5" />
           {busy === 'sticker'
-            ? 'Packing sticker…'
+            ? 'Packing…'
             : stickerKb
-              ? `WhatsApp Sticker (${stickerKb} KB WebP)`
-              : 'WhatsApp Sticker (512×512)'}
+              ? `Sticker (${stickerKb} KB WebP)`
+              : 'WhatsApp Sticker'}
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={handleCopy}
@@ -146,7 +141,7 @@ export function ResultCard({
           {copied ? (
             <>
               <Check className="h-3.5 w-3.5 text-[#D97736]" />
-              Copied image
+              Copied
             </>
           ) : (
             <>
@@ -156,7 +151,7 @@ export function ResultCard({
           )}
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onRegenerate}
@@ -164,21 +159,21 @@ export function ResultCard({
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5DED4] bg-white px-3 py-1.5 text-xs font-medium text-[#4A423B] transition hover:border-[#D97736] hover:text-[#D97736] disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
-            Regenerate
+            Retry
           </button>
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-[#7D736A] transition hover:bg-[#EFEAE2] hover:text-[#1F1A16]"
+            className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#7D736A] transition hover:bg-[#EFEAE2] hover:text-[#1F1A16]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            New photo
+            New
           </button>
         </div>
       </div>
 
       {note && (
-        <p className="rounded-xl bg-[#FFF4EA] px-3 py-2 text-xs text-[#9A5323]">
+        <p className="rounded-xl bg-[#FFF4EA] px-3 py-1.5 text-xs text-[#9A5323]">
           {note}
         </p>
       )}

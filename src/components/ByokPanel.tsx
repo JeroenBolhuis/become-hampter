@@ -22,8 +22,6 @@ interface ByokPanelProps {
   rememberKey: boolean
   onRememberKeyChange: (remember: boolean) => void
   onClearKey: () => void
-  includeReference: boolean
-  onIncludeReferenceChange: (include: boolean) => void
   canGenerate: boolean
   isGenerating: boolean
   loadingStatus: string
@@ -43,8 +41,6 @@ export function ByokPanel({
   rememberKey,
   onRememberKeyChange,
   onClearKey,
-  includeReference,
-  onIncludeReferenceChange,
   canGenerate,
   isGenerating,
   loadingStatus,
@@ -56,7 +52,7 @@ export function ByokPanel({
   const isCustomModel = model === 'custom'
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       {/* Provider pills */}
       <div>
         <div className="mb-1.5 flex items-center justify-between">
@@ -73,7 +69,7 @@ export function ByokPanel({
                 key={item.id}
                 type="button"
                 onClick={() => onProviderChange(item.id)}
-                className={`rounded-xl border px-3 py-2.5 text-left transition-all ${
+                className={`rounded-xl border px-2.5 py-2 text-left transition-all ${
                   active
                     ? 'border-[#D97736] bg-[#FFF4EA] shadow-[0_1px_4px_rgba(217,119,54,0.14)]'
                     : 'border-[#E8E2D9] bg-white hover:border-[#D4CBBF]'
@@ -86,7 +82,9 @@ export function ByokPanel({
                 >
                   {item.shortName}
                 </div>
-                <div className="mt-0.5 text-[11px] text-[#857A70]">{item.badge}</div>
+                <div className="mt-0.5 truncate text-[11px] text-[#857A70]">
+                  {item.badge}
+                </div>
               </button>
             )
           })}
@@ -98,7 +96,7 @@ export function ByokPanel({
         <div>
           <label
             htmlFor="model-select"
-            className="mb-1.5 block text-xs font-semibold text-[#5C534B]"
+            className="mb-1 block text-xs font-semibold text-[#5C534B]"
           >
             Model
           </label>
@@ -106,7 +104,7 @@ export function ByokPanel({
             id="model-select"
             value={model}
             onChange={(e) => onModelChange(e.target.value)}
-            className="w-full rounded-xl border border-[#E5DED4] bg-white px-3 py-2.5 text-xs font-medium text-[#1F1A16] outline-none transition focus:border-[#D97736] focus:ring-2 focus:ring-[#D97736]/15"
+            className="w-full rounded-xl border border-[#E5DED4] bg-white px-3 py-2 text-xs font-medium text-[#1F1A16] outline-none transition focus:border-[#D97736] focus:ring-2 focus:ring-[#D97736]/15"
           >
             {config.models.map((m) => (
               <option key={m.id} value={m.id}>
@@ -121,13 +119,13 @@ export function ByokPanel({
               value={customModel}
               onChange={(e) => onCustomModelChange(e.target.value)}
               placeholder={`e.g. ${config.defaultModel}`}
-              className="mt-2 w-full rounded-xl border border-[#E5DED4] bg-white px-3 py-2 text-xs text-[#1F1A16] outline-none transition focus:border-[#D97736] focus:ring-2 focus:ring-[#D97736]/15"
+              className="mt-1.5 w-full rounded-xl border border-[#E5DED4] bg-white px-3 py-1.5 text-xs text-[#1F1A16] outline-none transition focus:border-[#D97736] focus:ring-2 focus:ring-[#D97736]/15"
             />
           )}
         </div>
 
         <div>
-          <div className="mb-1.5 flex items-center justify-between">
+          <div className="mb-1 flex items-center justify-between">
             <label
               htmlFor="api-key-input"
               className="text-xs font-semibold text-[#5C534B]"
@@ -140,7 +138,7 @@ export function ByokPanel({
               rel="noreferrer"
               className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#D97736] hover:underline"
             >
-              {config.keyUrlLabel}
+              Get key
               <ExternalLink className="h-2.5 w-2.5" />
             </a>
           </div>
@@ -154,16 +152,20 @@ export function ByokPanel({
               placeholder={config.keyPlaceholder}
               autoComplete="off"
               spellCheck={false}
-              className="w-full rounded-xl border border-[#E5DED4] bg-white py-2.5 pr-16 pl-8.5 text-xs text-[#1F1A16] outline-none transition focus:border-[#D97736] focus:ring-2 focus:ring-[#D97736]/15"
+              className="w-full rounded-xl border border-[#E5DED4] bg-white py-2 pr-15 pl-8.5 text-xs text-[#1F1A16] outline-none transition focus:border-[#D97736] focus:ring-2 focus:ring-[#D97736]/15"
             />
             <div className="absolute right-1.5 flex items-center gap-0.5">
               <button
                 type="button"
                 onClick={() => setShowKey((v) => !v)}
                 aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                className="rounded-lg p-1.5 text-[#8C8177] transition hover:bg-[#F3EFE8] hover:text-[#1F1A16]"
+                className="rounded-lg p-1 text-[#8C8177] transition hover:bg-[#F3EFE8] hover:text-[#1F1A16]"
               >
-                {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                {showKey ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
               </button>
               {apiKey && (
                 <button
@@ -171,7 +173,7 @@ export function ByokPanel({
                   onClick={onClearKey}
                   aria-label="Clear saved API key"
                   title="Clear key"
-                  className="rounded-lg p-1.5 text-[#8C8177] transition hover:bg-[#FEF2F0] hover:text-[#B84333]"
+                  className="rounded-lg p-1 text-[#8C8177] transition hover:bg-[#FEF2F0] hover:text-[#B84333]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -181,8 +183,8 @@ export function ByokPanel({
         </div>
       </div>
 
-      {/* Tiny preference toggles */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5 text-xs text-[#6E655D]">
+      {/* Remember key checkbox */}
+      <div className="flex items-center justify-between text-xs text-[#6E655D]">
         <label className="inline-flex cursor-pointer items-center gap-2 select-none">
           <input
             type="checkbox"
@@ -192,25 +194,15 @@ export function ByokPanel({
           />
           <span>Remember key in this browser</span>
         </label>
-
-        <label className="inline-flex cursor-pointer items-center gap-2 select-none">
-          <input
-            type="checkbox"
-            checked={includeReference}
-            onChange={(e) => onIncludeReferenceChange(e.target.checked)}
-            className="h-3.5 w-3.5 rounded accent-[#D97736]"
-          />
-          <span>Attach hampter style reference</span>
-        </label>
       </div>
 
       {/* Primary Generate CTA */}
-      <div className="flex items-center gap-2 pt-1">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={onGenerate}
           disabled={!canGenerate || isGenerating}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#D97736] px-5 py-3.5 text-sm font-semibold text-white shadow-[0_2px_10px_rgba(217,119,54,0.28)] transition-all hover:bg-[#C46525] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#DFD7CC] disabled:text-[#8C8177] disabled:shadow-none"
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#D97736] px-5 py-3 text-sm font-semibold text-white shadow-[0_2px_10px_rgba(217,119,54,0.28)] transition-all hover:bg-[#C46525] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#DFD7CC] disabled:text-[#8C8177] disabled:shadow-none"
         >
           {isGenerating ? (
             <>
@@ -229,7 +221,7 @@ export function ByokPanel({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-2xl border border-[#E5DED4] bg-white px-4 py-3.5 text-xs font-semibold text-[#5C534B] transition hover:bg-[#FAF8F4] hover:text-[#1F1A16]"
+            className="rounded-2xl border border-[#E5DED4] bg-white px-4 py-3 text-xs font-semibold text-[#5C534B] transition hover:bg-[#FAF8F4] hover:text-[#1F1A16]"
           >
             Cancel
           </button>

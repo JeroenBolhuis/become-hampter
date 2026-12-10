@@ -1,7 +1,9 @@
 /**
- * Swap this to `/hampter-ref.png` (or `.webp` / `.jpg`) once your real style sheet is ready.
+ * Drop your real style reference sheet in `public/hampter-ref.png`
+ * and set this to `'/hampter-ref.png'`.
+ * Leave `null` until you upload it.
  */
-export const REFERENCE_IMAGE_URL = '/hampter-ref.svg'
+export const REFERENCE_IMAGE_URL: string | null = null
 
 export const HAMPTER_PROMPT = `Transform the person/subject in the uploaded photo into an adorable, chubby, expressive "hampter" (hamster) character matching the exact illustration style, proportions, soft shading, and charm of the style reference image.
 

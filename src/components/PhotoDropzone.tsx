@@ -51,11 +51,11 @@ export function PhotoDropzone({
       />
 
       {photo ? (
-        <div className="relative flex items-center gap-4 rounded-2xl border border-[#E8E2D9] bg-[#FAF8F4]/70 p-3">
+        <div className="relative flex items-center gap-3.5 rounded-2xl border border-[#E8E2D9] bg-[#FAF8F4]/80 p-2.5">
           <img
             src={photo.previewUrl}
             alt="Your uploaded photo"
-            className="h-20 w-20 shrink-0 rounded-xl border border-[#E8E2D9] object-cover bg-white"
+            className="h-16 w-16 shrink-0 rounded-xl border border-[#E8E2D9] bg-white object-cover"
           />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-[#1F1A16]">
@@ -64,14 +64,14 @@ export function PhotoDropzone({
             <p className="mt-0.5 text-xs text-[#7D736A]">
               {(photo.file.size / 1024).toFixed(0)} KB · Ready to hampterize
             </p>
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-1.5 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8E2D9] bg-white px-2.5 py-1 text-xs font-medium text-[#4A423B] transition hover:border-[#D4CBBF] hover:text-[#1F1A16]"
               >
                 <Replace className="h-3 w-3" />
-                Swap photo
+                Swap
               </button>
               <button
                 type="button"
@@ -98,26 +98,26 @@ export function PhotoDropzone({
             setIsDragging(false)
             handleFile(e.dataTransfer.files?.[0])
           }}
-          className={`group flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-9 text-center transition-all duration-150 ${
+          className={`group flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-6 text-center transition-all duration-150 ${
             isDragging
               ? 'border-[#D97736] bg-[#FFF4EA]'
               : 'border-[#DFD7CC] bg-[#FAF8F4]/60 hover:border-[#D97736]/70 hover:bg-[#FFF9F2]'
           }`}
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FFF3E6] text-[#D97736] transition-transform duration-150 group-hover:scale-105">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FFF3E6] text-[#D97736] transition-transform duration-150 group-hover:scale-105">
             <ImagePlus className="h-5 w-5" />
           </div>
-          <p className="mt-3 text-sm font-semibold text-[#1F1A16]">
+          <p className="mt-2.5 text-sm font-semibold text-[#1F1A16]">
             Drop your photo here, or <span className="text-[#D97736]">browse</span>
           </p>
-          <p className="mt-1 text-xs text-[#857A70]">
-            PNG, JPG, or WebP (no GIFs) · You can also paste with Ctrl+V
+          <p className="mt-0.5 text-xs text-[#857A70]">
+            PNG, JPG, or WebP · Paste with Ctrl+V
           </p>
         </button>
       )}
 
       {error && (
-        <p className="mt-2 rounded-xl bg-[#FEF2F0] px-3 py-2 text-xs font-medium text-[#B84333]">
+        <p className="mt-2 rounded-xl bg-[#FEF2F0] px-3 py-1.5 text-xs font-medium text-[#B84333]">
           {error}
         </p>
       )}

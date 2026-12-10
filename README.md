@@ -1,18 +1,19 @@
 # Turn Me Hampter
 
-Minimalist, privacy-first web app to turn photos into hampter-style illustrations & WhatsApp stickers.
+Minimalist, privacy-first web app styled like a sticker pack to turn photos into hampter illustrations & WhatsApp stickers.
 
 ## Features
 
-- **Bring Your Own Key (BYOK):** Works directly from the browser with **Google Gemini (Nano Banana)**, **OpenAI (GPT Image)**, and **OpenRouter** (plus custom model IDs).
-- **Zero-Key Mode:** Copy the prompt, download/copy the hampter style reference, or download a combined `reference + your photo` sheet to paste straight into ChatGPT or Gemini.
+- **Sticker-Pack Single-Viewport UI:** Fits cleanly in a single screen with die-cut sticker slots flanking the studio.
+- **Bring Your Own Key (BYOK):** Works directly from the browser with **Google Gemini (Nano Banana)**, **OpenAI (GPT Image)**, and **OpenRouter** (plus custom model IDs), always attaching the hampter style reference sheet.
+- **Zero-Key Mode:** Copy the prompt, download/copy the style reference, or download a combined `reference + your photo` sheet to paste into ChatGPT or Gemini.
 - **WhatsApp Sticker Export:** One-click `512×512` WebP export automatically compressed under 100 KB.
 - **Zero Server Storage:** Static build with no database — photos and API keys never touch a backend.
 
-## Swapping in Your Real Images
+## Adding Your Sticker & Reference Images
 
-1. **Before & After examples:** Replace the placeholder files in `public/examples/` and update paths/captions in `src/data/examples.ts`.
-2. **Style reference sheet:** Drop your real reference sheet in `public/hampter-ref.png` and update `REFERENCE_IMAGE_URL` in `src/data/prompt.ts`.
+1. **Side sticker pack:** Drop your sticker PNG/WebP files into `public/stickers/` and set each `src` in `src/data/stickers.ts`.
+2. **Style reference sheet:** Drop your reference image at `public/hampter-ref.png` and set `REFERENCE_IMAGE_URL = '/hampter-ref.png'` in `src/data/prompt.ts`.
 
 ## Development
 
