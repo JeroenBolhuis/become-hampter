@@ -9,6 +9,7 @@ import { StickerSlot } from './components/StickerSlot'
 import { HAMPTER_PROMPT, REFERENCE_IMAGE_URL } from './data/prompt'
 import { getRandomizedStickerSlots } from './data/stickers'
 import {
+  compressForStorage,
   prepareImageForApi,
   urlToPngImage,
   validateImageFile,
@@ -24,7 +25,8 @@ import {
 type Mode = 'byok' | 'copy'
 
 const STORAGE_PREFIX = 'tmh:key:'
-const MAX_RECENT = 8
+const RECENT_STORAGE_KEY = 'tmh:recent'
+const MAX_RECENT = 6
 const LOADING_LINES = [
   'Puffing cheeks…',
   'Adding tiny paws…',
@@ -49,6 +51,35 @@ function writeStoredKey(provider: ProviderId, value: string) {
     }
   } catch {
     // ignore storage quota / private mode restrictions
+  }
+}
+
+function readStoredRecent(): GeneratedItem[] {
+  try {
+    const raw = localStorage.getItem(RECENT_STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.slice(0, MAX_RECENT)
+  } catch {
+    return []
+  }
+}
+
+function writeStoredRecent(items: GeneratedItem[]) {
+  try {
+    if (items.length === 0) {
+      localStorage.removeItem(RECENT_STORAGE_KEY)
+    } else {
+      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(items))
+    }
+  } catch {
+    // If quota is tight, drop oldest and retry once
+    try {
+      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(items.slice(0, 3)))
+    } catch {
+      // ignore
+    }
   }
 }
 
@@ -87,9 +118,16 @@ function App() {
   const [loadingIdx, setLoadingIdx] = useState(0)
   const [generateError, setGenerateError] = useState<string | null>(null)
   const [activeResult, setActiveResult] = useState<GeneratedItem | null>(null)
-  const [recentResults, setRecentResults] = useState<GeneratedItem[]>([])
+  const [recentResults, setRecentResults] = useState<GeneratedItem[]>(() =>
+    readStoredRecent(),
+  )
 
   const abortRef = useRef<AbortController | null>(null)
+
+  // Persist recent results to localStorage whenever they change
+  useEffect(() => {
+    writeStoredRecent(recentResults)
+  }, [recentResults])
 
   // Auto-discover OpenRouter's full image-to-image model catalog on mount (public, no key needed)
   useEffect(() => {
@@ -232,10 +270,20 @@ function App() {
         signal: controller.signal,
       })
 
+      // Compress lightweight WebP thumbnails so recent history persists cleanly in localStorage
+      const [storedImage, storedOriginal] = await Promise.all([
+        compressForStorage(generated.imageDataUrl, 512, 0.85).catch(
+          () => generated.imageDataUrl,
+        ),
+        compressForStorage(preparedUser.dataUrl, 384, 0.78).catch(
+          () => preparedUser.dataUrl,
+        ),
+      ])
+
       const entry: GeneratedItem = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        imageDataUrl: generated.imageDataUrl,
-        originalDataUrl: preparedUser.dataUrl,
+        imageDataUrl: storedImage,
+        originalDataUrl: storedOriginal,
         provider: generated.provider,
         model: generated.model,
         createdAt: Date.now(),
@@ -257,16 +305,15 @@ function App() {
     setIsGenerating(false)
   }
 
-  const handleReset = () => {
+  const handleMakeAnother = () => {
     setActiveResult(null)
-    setPhoto(null)
     setGenerateError(null)
     setPhotoError(null)
   }
 
   return (
-    <div className="flex min-h-dvh w-screen flex-col overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5 lg:h-dvh lg:overflow-hidden">
-      {/* Vertically Centered Single-Viewport Sticker Pack Stage */}
+    <div className="flex min-h-dvh w-full flex-col overflow-x-hidden px-4 py-5 sm:px-6 sm:py-7">
+      {/* Centered Sticker Pack Stage (scroll allowed so Recent tray is never cut off) */}
       <div className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center gap-6 py-2 lg:gap-10 xl:gap-14">
         {/* Left Sticker Pack Column */}
         <aside
@@ -278,7 +325,7 @@ function App() {
           ))}
         </aside>
 
-        {/* Center Studio — natural height, centered vertically */}
+        {/* Center Studio */}
         <div className="flex w-full max-w-lg flex-col items-center">
           <div className="mb-4 text-center">
             <h1
@@ -294,131 +341,121 @@ function App() {
           </div>
 
           <main className="w-full rounded-[28px] border-2 border-white bg-white/95 p-4 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:p-5">
-            <div className="space-y-4">
-              {/* Mode Switcher */}
-              <div className="grid grid-cols-2 rounded-2xl bg-[#F4F0E9] p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('byok')
-                    setGenerateError(null)
-                  }}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
-                    mode === 'byok'
-                      ? 'bg-white text-[#1F1A16] shadow-xs'
-                      : 'text-[#6E655D] hover:text-[#1F1A16]'
-                  }`}
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-[#D97736]" />
-                  Generate with API key
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('copy')
-                    setGenerateError(null)
-                  }}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
-                    mode === 'copy'
-                      ? 'bg-white text-[#1F1A16] shadow-xs'
-                      : 'text-[#6E655D] hover:text-[#1F1A16]'
-                  }`}
-                >
-                  <Copy className="h-3.5 w-3.5 text-[#D97736]" />
-                  Copy prompt + ref
-                </button>
-              </div>
+            {activeResult ? (
+              /* Result Card replaces the entire Generate + Copy card with its own clean height */
+              <ResultCard
+                key={activeResult.id}
+                item={activeResult}
+                canRegenerate={Boolean(photo && currentApiKey.trim() && resolvedModel)}
+                isGenerating={isGenerating}
+                onRegenerate={handleGenerate}
+                onMakeAnother={handleMakeAnother}
+              />
+            ) : (
+              <div className="space-y-4">
+                {/* Mode Switcher */}
+                <div className="grid grid-cols-2 rounded-2xl bg-[#F4F0E9] p-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('byok')
+                      setGenerateError(null)
+                    }}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                      mode === 'byok'
+                        ? 'bg-white text-[#1F1A16] shadow-xs'
+                        : 'text-[#6E655D] hover:text-[#1F1A16]'
+                    }`}
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-[#D97736]" />
+                    Generate with API key
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('copy')
+                      setGenerateError(null)
+                    }}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                      mode === 'copy'
+                        ? 'bg-white text-[#1F1A16] shadow-xs'
+                        : 'text-[#6E655D] hover:text-[#1F1A16]'
+                    }`}
+                  >
+                    <Copy className="h-3.5 w-3.5 text-[#D97736]" />
+                    Copy prompt + ref
+                  </button>
+                </div>
 
-              {/* Equal-height grid overlay: Copy Prompt matches Generate/Result exact height */}
-              <div className="grid grid-cols-1">
-                {/* Tab 1: Generate OR Result (Result replaces Generate in-place) */}
-                <div
-                  aria-hidden={mode !== 'byok'}
-                  className={`col-start-1 row-start-1 ${
-                    mode === 'byok'
-                      ? 'visible'
-                      : 'pointer-events-none invisible select-none'
-                  }`}
-                >
-                  {activeResult ? (
-                    <ResultCard
-                      key={activeResult.id}
-                      item={activeResult}
-                      canRegenerate={Boolean(photo && currentApiKey.trim() && resolvedModel)}
-                      isGenerating={isGenerating}
-                      onBack={() => setActiveResult(null)}
-                      onRegenerate={handleGenerate}
-                      onReset={handleReset}
+                {/* Relative wrapper: ONLY Generate tab sets height; Copy tab shrinks to match via absolute inset-0 */}
+                <div className="relative">
+                  <div
+                    aria-hidden={mode !== 'byok'}
+                    className={`space-y-3.5 ${
+                      mode === 'byok'
+                        ? 'visible'
+                        : 'pointer-events-none invisible select-none'
+                    }`}
+                  >
+                    <PhotoDropzone
+                      photo={photo}
+                      onSelect={(selected) => {
+                        setActiveResult(null)
+                        setGenerateError(null)
+                        setPhoto(selected)
+                      }}
+                      onClear={() => {
+                        setPhoto(null)
+                        setActiveResult(null)
+                        setGenerateError(null)
+                      }}
+                      error={photoError}
+                      onError={setPhotoError}
                     />
-                  ) : (
-                    <div className="space-y-4">
-                      <PhotoDropzone
-                        photo={photo}
-                        onSelect={(selected) => {
-                          setActiveResult(null)
-                          setGenerateError(null)
-                          setPhoto(selected)
-                        }}
-                        onClear={() => {
-                          setPhoto(null)
-                          setActiveResult(null)
-                          setGenerateError(null)
-                        }}
-                        error={photoError}
-                        onError={setPhotoError}
-                      />
 
-                      <ByokPanel
-                        provider={provider}
-                        onProviderChange={handleProviderChange}
-                        models={modelsByProvider[provider]}
-                        isDiscoveringModels={discoveringProvider === provider}
-                        model={model}
-                        onModelChange={setModel}
-                        customModel={customModel}
-                        onCustomModelChange={setCustomModel}
-                        apiKey={currentApiKey}
-                        onApiKeyChange={handleApiKeyChange}
-                        rememberKey={rememberKey}
-                        onRememberKeyChange={handleRememberKeyChange}
-                        onClearKey={handleClearKey}
-                        canGenerate={Boolean(photo && currentApiKey.trim() && resolvedModel)}
-                        isGenerating={isGenerating}
-                        loadingStatus={LOADING_LINES[loadingIdx]}
-                        onGenerate={handleGenerate}
-                        onCancel={handleCancel}
-                      />
+                    <ByokPanel
+                      provider={provider}
+                      onProviderChange={handleProviderChange}
+                      models={modelsByProvider[provider]}
+                      isDiscoveringModels={discoveringProvider === provider}
+                      model={model}
+                      onModelChange={setModel}
+                      customModel={customModel}
+                      onCustomModelChange={setCustomModel}
+                      apiKey={currentApiKey}
+                      onApiKeyChange={handleApiKeyChange}
+                      rememberKey={rememberKey}
+                      onRememberKeyChange={handleRememberKeyChange}
+                      onClearKey={handleClearKey}
+                      canGenerate={Boolean(photo && currentApiKey.trim() && resolvedModel)}
+                      isGenerating={isGenerating}
+                      loadingStatus={LOADING_LINES[loadingIdx]}
+                      onGenerate={handleGenerate}
+                      onCancel={handleCancel}
+                    />
+                  </div>
+
+                  {mode === 'copy' && (
+                    <div className="absolute inset-0 overflow-hidden">
+                      <CopyPromptPanel />
                     </div>
                   )}
                 </div>
 
-                {/* Tab 2: Copy prompt + ref (matches Tab 1 exact height) */}
-                <div
-                  aria-hidden={mode !== 'copy'}
-                  className={`col-start-1 row-start-1 h-full overflow-hidden ${
-                    mode === 'copy'
-                      ? 'visible'
-                      : 'pointer-events-none invisible select-none'
-                  }`}
-                >
-                  <CopyPromptPanel />
-                </div>
+                {generateError && mode === 'byok' && (
+                  <div className="rounded-xl border border-[#F5D2CC] bg-[#FEF2F0] px-3.5 py-2.5 text-xs leading-relaxed text-[#A33829]">
+                    {generateError}
+                  </div>
+                )}
               </div>
-
-              {generateError && mode === 'byok' && (
-                <div className="rounded-xl border border-[#F5D2CC] bg-[#FEF2F0] px-3.5 py-2.5 text-xs leading-relaxed text-[#A33829]">
-                  {generateError}
-                </div>
-              )}
-            </div>
+            )}
           </main>
 
-          {/* Recently Generated Strip (shows under both Generate and Result views) */}
+          {/* Recently Generated Tray (persisted in localStorage, shown under both Generate & Result) */}
           <RecentTray
             items={recentResults}
-            activeId={mode === 'byok' ? (activeResult?.id ?? null) : null}
+            activeId={activeResult?.id ?? null}
             onSelect={(item) => {
-              setMode('byok')
               setActiveResult(item)
               setGenerateError(null)
             }}
@@ -441,7 +478,7 @@ function App() {
       </div>
 
       {/* Slim Single-Line Footer */}
-      <footer className="mx-auto mt-3 flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[11px] text-[#8C8177] lg:mt-0">
+      <footer className="mx-auto mt-6 flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[11px] text-[#8C8177]">
         <span>Zero backend · Photos &amp; keys stay in your browser</span>
         <span aria-hidden="true">·</span>
         <a

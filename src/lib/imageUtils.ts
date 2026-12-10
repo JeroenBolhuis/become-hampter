@@ -277,3 +277,27 @@ export async function copyImageToClipboard(dataUrl: string): Promise<boolean> {
   ])
   return true
 }
+
+/**
+ * Compresses an image data URL to a lightweight WebP data URL for localStorage history.
+ */
+export async function compressForStorage(
+  dataUrl: string,
+  maxDimension = 512,
+  quality = 0.8,
+): Promise<string> {
+  const img = await loadImage(dataUrl)
+  const scale = Math.min(1, maxDimension / Math.max(img.naturalWidth, img.naturalHeight))
+  const width = Math.max(1, Math.round(img.naturalWidth * scale))
+  const height = Math.max(1, Math.round(img.naturalHeight * scale))
+
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return dataUrl
+  ctx.drawImage(img, 0, 0, width, height)
+
+  const blob = await canvasToBlob(canvas, 'image/webp', quality)
+  return blobToDataUrl(blob)
+}

@@ -48,10 +48,10 @@ export function CopyPromptPanel() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-3.5 overflow-hidden">
-      {/* 1. Prompt box — fills available height and truncates overflow cleanly */}
-      <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-[#E8E2D9] bg-[#FAF8F4]/75 p-4">
-        <div className="flex items-center justify-between gap-3">
+    <div className="flex h-full flex-col gap-3 overflow-hidden">
+      {/* 1. Prompt box — shrinks to fit Generate tab height and truncates overflow cleanly */}
+      <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-[#E8E2D9] bg-[#FAF8F4]/75 p-3.5">
+        <div className="flex shrink-0 items-center justify-between gap-3">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8C8177]">
             1. Prompt
           </p>
@@ -74,20 +74,20 @@ export function CopyPromptPanel() {
           </button>
         </div>
 
-        <div className="relative mt-2.5 min-h-0 flex-1 overflow-hidden">
+        <div className="relative mt-2 min-h-0 flex-1 overflow-hidden">
           <p className="text-xs leading-relaxed whitespace-pre-line text-[#4A423B]">
             {COPY_PROMPT_WITH_REF}
           </p>
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#FAF8F4] to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-[#FAF8F4] to-transparent" />
         </div>
       </div>
 
       {/* 2. Style Reference (3x3 grid) */}
-      <div className="flex shrink-0 items-center gap-3.5 rounded-2xl border border-[#E8E2D9] bg-[#FAF8F4]/75 p-3.5">
+      <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-[#E8E2D9] bg-[#FAF8F4]/75 p-3">
         <img
           src={REFERENCE_IMAGE_URL}
           alt="3x3 hampter style reference grid"
-          className="h-24 w-24 shrink-0 rounded-xl border border-[#E8E2D9] bg-white object-cover"
+          className="h-20 w-20 shrink-0 rounded-xl border border-[#E8E2D9] bg-white object-cover"
         />
 
         <div className="min-w-0 flex-1">
@@ -95,14 +95,14 @@ export function CopyPromptPanel() {
             2. Style reference (3×3)
           </p>
           <p className="mt-0.5 text-xs text-[#6E655D]">
-            Attach this grid + your photo in ChatGPT or Gemini, then paste the prompt.
+            Attach this grid + your photo in ChatGPT or Gemini.
           </p>
-          <div className="mt-2.5 flex flex-wrap gap-2">
+          <div className="mt-2 flex flex-wrap gap-1.5">
             <button
               type="button"
               onClick={handleDownloadRef}
               disabled={downloadingRef}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D9CE] bg-white px-3 py-1.5 text-xs font-semibold text-[#1F1A16] transition hover:border-[#D97736] hover:text-[#D97736] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D9CE] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1F1A16] transition hover:border-[#D97736] hover:text-[#D97736] disabled:opacity-60"
             >
               <Download className="h-3.5 w-3.5" />
               {downloadingRef ? 'Saving…' : 'Download ref'}
@@ -110,12 +110,12 @@ export function CopyPromptPanel() {
             <button
               type="button"
               onClick={handleCopyRef}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D9CE] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A423B] transition hover:border-[#C8BEB2] hover:text-[#1F1A16]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D9CE] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#4A423B] transition hover:border-[#C8BEB2] hover:text-[#1F1A16]"
             >
               {copiedRef ? (
                 <>
                   <Check className="h-3.5 w-3.5 text-[#D97736]" />
-                  Copied ref
+                  Copied
                 </>
               ) : (
                 <>
@@ -135,7 +135,7 @@ export function CopyPromptPanel() {
       )}
 
       {/* 3. Quick links */}
-      <div className="flex shrink-0 items-center justify-between pt-0.5 text-xs text-[#7D736A]">
+      <div className="flex shrink-0 items-center justify-between text-xs text-[#7D736A]">
         <span>Open in your AI chat:</span>
         <div className="flex items-center gap-3">
           <a
