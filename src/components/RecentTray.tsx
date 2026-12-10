@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowRight, X } from 'lucide-react'
 import { EXAMPLE_TRANSFORMS, type ExampleTransform } from '../data/examples'
 import type { GeneratedItem } from '../types'
@@ -128,58 +129,60 @@ export function RecentTray({
       )}
 
       {/* Minimal Delete Confirmation Modal */}
-      {confirmDelete && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-hampter-title"
-          onClick={() => setConfirmDelete(null)}
-          className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-[#1F1A16]/35 p-4 backdrop-blur-[2px]"
-        >
+      {confirmDelete &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="animate-pop-in w-full max-w-xs rounded-3xl border-2 border-white bg-white p-5 text-center shadow-[0_20px_50px_rgba(31,26,22,0.2)] ring-1 ring-[#E8E2D9]"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-hampter-title"
+            onClick={() => setConfirmDelete(null)}
+            className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-[#1F1A16]/35 p-4 backdrop-blur-[2px]"
           >
-            <div className="mx-auto h-20 w-20 overflow-hidden rounded-2xl border-[4px] border-white bg-white shadow-md ring-1 ring-[#E8E2D9]">
-              <img
-                src={confirmDelete.imageDataUrl}
-                alt="Hampter to remove"
-                className="h-full w-full object-cover"
-              />
-            </div>
-
-            <h2
-              id="delete-hampter-title"
-              className="mt-3 text-sm font-semibold text-[#1F1A16]"
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="animate-pop-in w-full max-w-xs rounded-3xl border-2 border-white bg-white p-5 text-center shadow-[0_20px_50px_rgba(31,26,22,0.2)] ring-1 ring-[#E8E2D9]"
             >
-              Remove this hampter?
-            </h2>
-            <p className="mt-1 text-xs text-[#7D736A]">
-              It will be deleted from your browser&apos;s local history.
-            </p>
+              <div className="mx-auto h-20 w-20 overflow-hidden rounded-2xl border-[4px] border-white bg-white shadow-md ring-1 ring-[#E8E2D9]">
+                <img
+                  src={confirmDelete.imageDataUrl}
+                  alt="Hampter to remove"
+                  className="h-full w-full object-cover"
+                />
+              </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E5DED4] bg-white px-3 text-xs font-semibold text-[#4A423B] transition hover:bg-[#FAF8F4] active:scale-[0.98]"
+              <h2
+                id="delete-hampter-title"
+                className="mt-3 text-sm font-semibold text-[#1F1A16]"
               >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onDeleteRecent(confirmDelete.id)
-                  setConfirmDelete(null)
-                }}
-                className="inline-flex h-10 items-center justify-center rounded-xl bg-[#C94433] px-3 text-xs font-semibold text-white transition hover:bg-[#B03626] active:scale-[0.98]"
-              >
-                Remove
-              </button>
+                Remove this hampter?
+              </h2>
+              <p className="mt-1 text-xs text-[#7D736A]">
+                It will be deleted from your browser&apos;s local history.
+              </p>
+
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(null)}
+                  className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E5DED4] bg-white px-3 text-xs font-semibold text-[#4A423B] transition hover:bg-[#FAF8F4] active:scale-[0.98]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteRecent(confirmDelete.id)
+                    setConfirmDelete(null)
+                  }}
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[#C94433] px-3 text-xs font-semibold text-white transition hover:bg-[#B03626] active:scale-[0.98]"
+                >
+                  Remove
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }
