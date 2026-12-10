@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, Copy, Download, ExternalLink, Loader2 } from 'lucide-react'
 import { COPY_PROMPT_WITH_REF, REFERENCE_IMAGE_URL } from '../data/prompt'
+import { useTransientFlag } from '../hooks/useTransientFlag'
 import {
   copyImageToClipboard,
   downloadBlob,
@@ -22,18 +23,22 @@ function StepBadge({ step, done }: { step: number; done?: boolean }) {
 }
 
 export function CopyPromptPanel() {
-  const [copiedPrompt, setCopiedPrompt] = useState(false)
+  const [copiedPrompt, markPromptCopied] = useTransientFlag(2000)
+  const [copiedRef, markRefCopied] = useTransientFlag(2000)
   const [doneStep1, setDoneStep1] = useState(false)
-  const [copiedRef, setCopiedRef] = useState(false)
   const [doneStep2, setDoneStep2] = useState(false)
   const [downloadingRef, setDownloadingRef] = useState(false)
   const [note, setNote] = useState<string | null>(null)
 
   const handleCopyPrompt = async () => {
-    await navigator.clipboard.writeText(COPY_PROMPT_WITH_REF)
-    setCopiedPrompt(true)
-    setDoneStep1(true)
-    setTimeout(() => setCopiedPrompt(false), 2000)
+    setNote(null)
+    try {
+      await navigator.clipboard.writeText(COPY_PROMPT_WITH_REF)
+      markPromptCopied()
+      setDoneStep1(true)
+    } catch {
+      setNote('Could not copy prompt to clipboard. Select and copy it manually.')
+    }
   }
 
   const handleCopyRef = async () => {
@@ -44,9 +49,8 @@ export function CopyPromptPanel() {
         setNote('Clipboard image copy is not supported here. Use Download instead.')
         return
       }
-      setCopiedRef(true)
+      markRefCopied()
       setDoneStep2(true)
-      setTimeout(() => setCopiedRef(false), 2000)
     } catch {
       setNote('Could not copy image to clipboard. Use Download instead.')
     }
@@ -74,7 +78,7 @@ export function CopyPromptPanel() {
         className="pointer-events-none absolute top-4 bottom-4 left-[11.5px] w-px bg-[#EAE4DC]"
       />
 
-      {/* Step 1: Copy prompt (shares remaining vertical space with Step 2) */}
+      {/* Step 1: Copy prompt */}
       <div className="relative flex min-h-0 flex-1 items-start gap-3">
         <StepBadge step={1} done={doneStep1} />
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
@@ -105,7 +109,7 @@ export function CopyPromptPanel() {
         </div>
       </div>
 
-      {/* Step 2: Style reference (shares remaining vertical space with Step 1) */}
+      {/* Step 2: Style reference */}
       <div className="relative flex min-h-0 flex-1 items-start gap-3">
         <StepBadge step={2} done={doneStep2} />
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
@@ -158,7 +162,7 @@ export function CopyPromptPanel() {
         </div>
       </div>
 
-      {/* Step 3: Open AI chat (compact single row) */}
+      {/* Step 3: Open AI chat */}
       <div className="relative flex shrink-0 items-center gap-3">
         <StepBadge step={3} />
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
@@ -189,7 +193,7 @@ export function CopyPromptPanel() {
         </div>
       </div>
 
-      {/* Step 4: Send prompt + ref + photo (compact single row) */}
+      {/* Step 4: Send prompt + ref + photo */}
       <div className="relative flex shrink-0 items-center gap-3">
         <StepBadge step={4} />
         <p className="text-xs font-semibold text-[#1F1A16]">

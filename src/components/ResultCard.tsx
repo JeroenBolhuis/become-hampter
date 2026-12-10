@@ -1,28 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, Download, RefreshCw, Sticker } from 'lucide-react'
 import {
   copyImageToClipboard,
   createWhatsAppSticker,
-  dataUrlToBlob,
   downloadBlob,
+  urlToPngImage,
 } from '../lib/imageUtils'
-import { PROVIDERS, type ProviderId } from '../lib/providers'
-
-export interface GeneratedItem {
-  id: string
-  imageDataUrl: string
-  originalDataUrl: string | null
-  provider: ProviderId
-  model: string
-  createdAt: number
-}
-
-export type SlideDir = 'forward' | 'backward'
+import { PROVIDERS } from '../lib/providers'
+import type { GeneratedItem, SlideDirection } from '../types'
 
 interface ResultCardProps {
   item: GeneratedItem
   prevItem?: GeneratedItem | null
-  slideDir?: SlideDir | null
+  slideDir?: SlideDirection | null
   slideSeq?: number
   onSlideEnd?: (seq: number) => void
   canRegenerate: boolean
@@ -94,18 +84,31 @@ export function ResultCard({
     id: string
     text: string
   } | null>(null)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   const showOriginal = originalForId === item.id
   const copied = copiedForId === item.id
   const stickerKb = stickerMeta?.id === item.id ? stickerMeta.kb : null
   const note = noteState?.id === item.id ? noteState.text : null
 
+  const metaLabel = item.isExample
+    ? `Example · ${item.model}`
+    : `${PROVIDERS[item.provider].shortName} · ${item.model}`
+
   const handleDownloadPng = async () => {
     setBusy('png')
     setNoteState(null)
     try {
-      const blob = await dataUrlToBlob(item.imageDataUrl)
-      downloadBlob(blob, 'become-hampter.png')
+      const png = await urlToPngImage(item.imageDataUrl, 2048)
+      downloadBlob(png.blob, 'become-hampter.png')
     } catch {
       setNoteState({
         id: item.id,
@@ -123,7 +126,6 @@ export function ResultCard({
       const sticker = await createWhatsAppSticker(item.imageDataUrl)
       setStickerMeta({ id: item.id, kb: sticker.sizeKb })
       downloadBlob(sticker.blob, 'hampter-sticker.webp')
-      URL.revokeObjectURL(sticker.url)
     } catch {
       setNoteState({
         id: item.id,
@@ -146,8 +148,12 @@ export function ResultCard({
         return
       }
       setCopiedForId(item.id)
-      setTimeout(() => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = window.setTimeout(() => {
         setCopiedForId((curr) => (curr === item.id ? null : curr))
+        copyTimerRef.current = null
       }, 2000)
     } catch {
       setNoteState({
@@ -159,13 +165,13 @@ export function ResultCard({
 
   return (
     <div className="flex h-full flex-col justify-between gap-3">
-      {/* Quiet top meta row + sliding Original / Hampter toggle */}
+      {/* Top meta row + sliding Original / Hampter toggle */}
       <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
         <span
-          key={`${item.provider}:${item.model}`}
+          key={metaLabel}
           className="animate-fade-in truncate text-xs font-medium text-[#857A70]"
         >
-          {PROVIDERS[item.provider].shortName} · {item.model}
+          {metaLabel}
         </span>
 
         {item.originalDataUrl && (
@@ -211,7 +217,7 @@ export function ResultCard({
         )}
       </div>
 
-      {/* Sticker showcase: only the sticker slides horizontally when switching recent items */}
+      {/* Sticker showcase: slides horizontally when switching recent items */}
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-[#EFE9E0] bg-[#FAF8F4] p-3.5">
         {prevItem && slideDir && (
           <div
@@ -248,7 +254,7 @@ export function ResultCard({
         )}
       </div>
 
-      {/* Clear 1-primary + 2-quiet-secondary export bar */}
+      {/* Primary WhatsApp sticker + secondary PNG / copy actions */}
       <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
@@ -290,7 +296,7 @@ export function ResultCard({
         </button>
       </div>
 
-      {/* Subtle text-only footer actions */}
+      {/* Footer actions */}
       <div className="flex shrink-0 items-center justify-between px-1 text-xs">
         {canRegenerate ? (
           <button
@@ -303,7 +309,9 @@ export function ResultCard({
             {isGenerating ? 'Regenerating…' : 'Regenerate'}
           </button>
         ) : (
-          <span className="text-[11px] text-[#9B9085]">Saved locally in browser</span>
+          <span className="text-[11px] text-[#9B9085]">
+            {item.isExample ? 'Example preview' : 'Saved locally in browser'}
+          </span>
         )}
 
         <button

@@ -1,19 +1,38 @@
 # Become Hampter
 
-Minimalist, privacy-first web app styled like a sticker pack to turn photos into hampter illustrations and WhatsApp stickers.
+A minimalist, privacy-first web app styled like a sticker pack that turns photos into hampter illustrations and WhatsApp stickers.
+
+Live at [becomehampter.jeroen-bolhuis.nl](https://becomehampter.jeroen-bolhuis.nl).
 
 ## Features
 
-- **Sticker-Pack Single-Viewport UI:** Fits cleanly on one screen with die-cut sticker slots flanking the studio.
-- **Bring Your Own Key (BYOK):** Calls **OpenAI (GPT Image)**, **Google Gemini (Nano Banana)**, or **OpenRouter** directly from your browser with automatic model discovery and the hampter style reference sheet attached.
-- **Zero-Key Mode:** Copy the prompt, download or copy the style reference, and paste into ChatGPT or Gemini.
-- **WhatsApp Sticker Export:** One-click `512×512` WebP export automatically compressed under 100 KB.
-- **Zero Server Storage:** Static build with no database. Photos and API keys never touch a backend.
+- **Sticker-Pack UI:** Single-viewport studio flanked by die-cut hampter stickers, before/after comparison, and a local recent history tray.
+- **Bring Your Own Key (BYOK):** Calls **OpenAI (GPT Image)**, **Google Gemini (Nano Banana)**, or **OpenRouter** directly from the browser with live model discovery and the 3x3 hampter style reference sheet attached.
+- **Zero-Key Mode:** Copy the prompt, download or copy the style reference sheet, and paste straight into ChatGPT or Gemini.
+- **WhatsApp Sticker Export:** One-click `512x512` rounded WebP sticker export automatically compressed under 100 KB, plus full PNG download and clipboard copy.
+- **Zero Backend:** Static client-side build with no database or server proxy. Photos, generated stickers, and API keys stay in your browser.
 
-## Adding Your Sticker & Reference Images
+## Tech Stack
 
-1. **Side sticker pack:** Drop your sticker PNG/WebP files into `public/stickers/` and set each `src` in `src/data/stickers.ts`.
-2. **Style reference sheet:** Drop your reference image at `public/hampter-ref.png` and set `REFERENCE_IMAGE_URL = '/hampter-ref.png'` in `src/data/prompt.ts`.
+- React 19, TypeScript (strict), Vite 8
+- Tailwind CSS v4, Lucide icons
+- Oxlint
+- Cloudflare Workers Static Assets
+
+## Project Structure
+
+```text
+src/
+├── components/   # Studio UI, dropzone, provider panel, result card, sticker slots
+├── data/         # Prompt template, sticker pack manifest, before/after examples
+├── hooks/        # Live model discovery and transient UI state hooks
+├── lib/
+│   ├── providers/  # Provider catalog, live model discovery, and API clients
+│   ├── imageUtils.ts
+│   └── storage.ts
+├── App.tsx
+└── types.ts
+```
 
 ## Development
 
@@ -22,7 +41,7 @@ npm install
 npm run dev
 ```
 
-## Build & Lint
+## Lint & Build
 
 ```bash
 npm run lint
@@ -30,7 +49,13 @@ npm run build
 npm run preview
 ```
 
-## Cloudflare Deployment
+## Customization
+
+- **Side stickers:** Add PNG or WebP stickers to `public/stickers/` and register them in `src/data/stickers.ts`.
+- **Style reference:** Replace `public/hampter-ref.png` or update `REFERENCE_IMAGE_URL` in `src/data/prompt.ts`.
+- **Examples:** Add before/after pairs in `public/examples/` and list them in `src/data/examples.ts`.
+
+## Deployment
 
 Configured for Cloudflare Workers Static Assets in `wrangler.jsonc`:
 

@@ -1,41 +1,45 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Copy, Sparkles } from 'lucide-react'
+import { AnimatedPhrase } from './components/AnimatedPhrase'
 import { ByokPanel } from './components/ByokPanel'
 import { CopyPromptPanel } from './components/CopyPromptPanel'
-import { PhotoDropzone, type SelectedPhoto } from './components/PhotoDropzone'
+import { PhotoDropzone } from './components/PhotoDropzone'
 import { RecentTray } from './components/RecentTray'
-import { ResultCard, type GeneratedItem, type SlideDir } from './components/ResultCard'
+import { ResultCard } from './components/ResultCard'
 import { StickerSlot } from './components/StickerSlot'
-import { HAMPTER_PROMPT, REFERENCE_IMAGE_URL } from './data/prompt'
 import type { ExampleTransform } from './data/examples'
+import { HAMPTER_PROMPT, REFERENCE_IMAGE_URL } from './data/prompt'
 import { getRandomizedStickerSlots } from './data/stickers'
+import { useModelDiscovery } from './hooks/useModelDiscovery'
 import {
   compressForStorage,
   prepareImageForApi,
   urlToPngImage,
   validateImageFile,
 } from './lib/imageUtils'
+import { generateHampter, PROVIDERS, type ProviderId } from './lib/providers'
 import {
-  discoverImageModels,
-  generateHampter,
-  PROVIDERS,
-  type ModelOption,
-  type ProviderId,
-} from './lib/providers'
-
-type Mode = 'byok' | 'copy'
+  MAX_RECENT_ITEMS,
+  readStoredKey,
+  readStoredRecent,
+  writeStoredKey,
+  writeStoredRecent,
+} from './lib/storage'
+import type {
+  GeneratedItem,
+  SelectedPhoto,
+  SlideDirection,
+  StudioMode,
+} from './types'
 
 interface ResultViewState {
   item: GeneratedItem
   prevItem: GeneratedItem | null
-  slideDir: SlideDir | null
+  slideDir: SlideDirection | null
   slideSeq: number
   open: boolean
 }
 
-const STORAGE_PREFIX = 'becomehampter:key:'
-const RECENT_STORAGE_KEY = 'becomehampter:recent'
-const MAX_RECENT = 6
 const LOADING_LINES = [
   'Puffing cheeks…',
   'Adding tiny paws…',
@@ -43,117 +47,14 @@ const LOADING_LINES = [
   'Almost hampter…',
 ]
 
-function splitWordsWithOffsets(text: string): Array<{ word: string; offset: number }> {
-  const result: Array<{ word: string; offset: number }> = []
-  let offset = 0
-  for (const word of text.split(' ')) {
-    result.push({ word, offset })
-    offset += word.length + 1
-  }
-  return result
-}
-
-function AnimatedPhrase({
-  text,
-  startDelayMs = 0,
-  stepMs = 24,
-  className,
-}: {
-  text: string
-  startDelayMs?: number
-  stepMs?: number
-  className?: string
-}) {
-  const words = splitWordsWithOffsets(text)
-
-  return (
-    <span aria-hidden="true" className={className}>
-      {words.map(({ word, offset }, wordIdx) => (
-        <span key={`${word}-${wordIdx}`} className="inline-block whitespace-nowrap">
-          {Array.from(word).map((char, idx) => (
-            <span
-              key={idx}
-              className="animate-letter-in"
-              style={{
-                animationDelay: `${startDelayMs + (offset + idx) * stepMs}ms`,
-              }}
-            >
-              {char}
-            </span>
-          ))}
-          {wordIdx < words.length - 1 ? '\u00A0' : null}
-        </span>
-      ))}
-    </span>
-  )
-}
-
-function readStoredKey(provider: ProviderId): string {
-  try {
-    return localStorage.getItem(`${STORAGE_PREFIX}${provider}`) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-function writeStoredKey(provider: ProviderId, value: string) {
-  try {
-    if (value) {
-      localStorage.setItem(`${STORAGE_PREFIX}${provider}`, value)
-    } else {
-      localStorage.removeItem(`${STORAGE_PREFIX}${provider}`)
-    }
-  } catch {
-    // ignore storage quota / private mode restrictions
-  }
-}
-
-function readStoredRecent(): GeneratedItem[] {
-  try {
-    const raw = localStorage.getItem(RECENT_STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed.slice(0, MAX_RECENT)
-  } catch {
-    return []
-  }
-}
-
-function writeStoredRecent(items: GeneratedItem[]) {
-  try {
-    if (items.length === 0) {
-      localStorage.removeItem(RECENT_STORAGE_KEY)
-    } else {
-      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(items))
-    }
-  } catch {
-    // If quota is tight, drop oldest and retry once
-    try {
-      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(items.slice(0, 3)))
-    } catch {
-      // ignore
-    }
-  }
-}
-
 function App() {
   const [stickers] = useState(() => getRandomizedStickerSlots())
-  const [mode, setMode] = useState<Mode>('byok')
+  const [mode, setMode] = useState<StudioMode>('byok')
   const [photo, setPhoto] = useState<SelectedPhoto | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
 
   const [provider, setProvider] = useState<ProviderId>('openai')
   const [model, setModel] = useState<string>(PROVIDERS.openai.defaultModel)
-  const [modelsByProvider, setModelsByProvider] = useState<
-    Record<ProviderId, ModelOption[]>
-  >(() => ({
-    google: PROVIDERS.google.models,
-    openai: PROVIDERS.openai.models,
-    openrouter: PROVIDERS.openrouter.models,
-  }))
-  const [discoveringProvider, setDiscoveringProvider] = useState<ProviderId | null>(null)
-
   const [apiKeys, setApiKeys] = useState<Record<ProviderId, string>>(() => ({
     google: readStoredKey('google'),
     openai: readStoredKey('openai'),
@@ -164,19 +65,28 @@ function App() {
   const [loadingIdx, setLoadingIdx] = useState(0)
   const [generateError, setGenerateError] = useState<string | null>(null)
   const [resultView, setResultView] = useState<ResultViewState | null>(null)
-  const activeResult = resultView?.open ? resultView.item : null
   const [recentResults, setRecentResults] = useState<GeneratedItem[]>(() =>
     readStoredRecent(),
   )
 
+  const abortRef = useRef<AbortController | null>(null)
+  const currentApiKey = apiKeys[provider]
+  const activeResult = resultView?.open ? resultView.item : null
+
+  const { modelsByProvider, isDiscovering } = useModelDiscovery(
+    provider,
+    currentApiKey,
+    setModel,
+  )
+
   const openResult = useCallback(
-    (item: GeneratedItem, direction?: SlideDir) => {
+    (item: GeneratedItem, direction?: SlideDirection) => {
       setResultView((prev) => {
         if (prev?.open && prev.item.id === item.id) return prev
         const shouldSlide = Boolean(prev?.open && prev.item.id !== item.id)
         return {
           item,
-          prevItem: shouldSlide ? prev!.item : null,
+          prevItem: shouldSlide && prev ? prev.item : null,
           slideDir: shouldSlide ? (direction ?? 'forward') : null,
           slideSeq: (prev?.slideSeq ?? 0) + 1,
           open: true,
@@ -192,57 +102,25 @@ function App() {
     )
   }, [])
 
-  const abortRef = useRef<AbortController | null>(null)
+  const selectPhotoFile = useCallback(
+    (file: File) => {
+      const validationError = validateImageFile(file)
+      if (validationError) {
+        setPhotoError(validationError)
+        return
+      }
+      setPhotoError(null)
+      setGenerateError(null)
+      closeResult()
+      setMode('byok')
+      setPhoto({ file, previewUrl: URL.createObjectURL(file) })
+    },
+    [closeResult],
+  )
 
-  // Persist recent results to localStorage whenever they change
   useEffect(() => {
     writeStoredRecent(recentResults)
   }, [recentResults])
-
-  // Auto-discover OpenRouter's full image-to-image model catalog on mount (public, no key needed)
-  useEffect(() => {
-    const controller = new AbortController()
-    discoverImageModels('openrouter', undefined, controller.signal)
-      .then((list) => {
-        setModelsByProvider((prev) => ({ ...prev, openrouter: list }))
-      })
-      .catch(() => {
-        // fallback to curated presets silently
-      })
-    return () => controller.abort()
-  }, [])
-
-  // Auto-discover Google / OpenAI image models when the user enters a key for the active provider
-  const activeKey = apiKeys[provider]
-  useEffect(() => {
-    if (provider === 'openrouter') return
-    const trimmed = activeKey.trim()
-    if (trimmed.length < 16) return
-
-    const controller = new AbortController()
-    const timer = window.setTimeout(() => {
-      setDiscoveringProvider(provider)
-      discoverImageModels(provider, trimmed, controller.signal)
-        .then((list) => {
-          setModelsByProvider((prev) => ({ ...prev, [provider]: list }))
-          setModel((current) => {
-            if (list.some((m) => m.id === current)) return current
-            return list[0]?.id ?? current
-          })
-        })
-        .catch(() => {
-          // keep presets on error
-        })
-        .finally(() => {
-          setDiscoveringProvider((curr) => (curr === provider ? null : curr))
-        })
-    }, 450)
-
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
-  }, [provider, activeKey])
 
   useEffect(() => {
     const currentUrl = photo?.previewUrl
@@ -264,27 +142,17 @@ function App() {
       const items = e.clipboardData?.items
       if (!items) return
       for (const item of items) {
-        if (item.type.startsWith('image/')) {
-          const file = item.getAsFile()
-          if (!file) continue
-          const err = validateImageFile(file)
-          if (err) {
-            setPhotoError(err)
-            return
-          }
-          setPhotoError(null)
-          closeResult()
-          setMode('byok')
-          setPhoto({ file, previewUrl: URL.createObjectURL(file) })
+        if (!item.type.startsWith('image/')) continue
+        const file = item.getAsFile()
+        if (file) {
+          selectPhotoFile(file)
           return
         }
       }
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
-  }, [closeResult])
-
-  const currentApiKey = apiKeys[provider]
+  }, [selectPhotoFile])
 
   const handleProviderChange = (next: ProviderId) => {
     setProvider(next)
@@ -348,13 +216,18 @@ function App() {
       }
 
       openResult(entry, 'backward')
-      setRecentResults((prev) => [entry, ...prev].slice(0, MAX_RECENT))
+      setRecentResults((prev) => [entry, ...prev].slice(0, MAX_RECENT_ITEMS))
     } catch (err) {
+      if (controller.signal.aborted) return
       setGenerateError(
-        err instanceof Error ? err.message : 'Something went wrong generating your hampter.',
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong generating your hampter.',
       )
     } finally {
-      setIsGenerating(false)
+      if (abortRef.current === controller) {
+        setIsGenerating(false)
+      }
     }
   }, [photo, provider, currentApiKey, model, openResult])
 
@@ -369,11 +242,46 @@ function App() {
     setPhotoError(null)
   }
 
+  const handleSelectRecent = (item: GeneratedItem) => {
+    const prevIdx = activeResult
+      ? recentResults.findIndex((r) => r.id === activeResult.id)
+      : -1
+    const nextIdx = recentResults.findIndex((r) => r.id === item.id)
+    const dir: SlideDirection =
+      prevIdx !== -1 && nextIdx !== -1 && nextIdx < prevIdx
+        ? 'backward'
+        : 'forward'
+    openResult(item, dir)
+    setGenerateError(null)
+  }
+
+  const handleDeleteRecent = (id: string) => {
+    setRecentResults((prev) => prev.filter((item) => item.id !== id))
+    setResultView((curr) =>
+      curr?.item.id === id
+        ? { ...curr, prevItem: null, slideDir: null, open: false }
+        : curr,
+    )
+  }
+
+  const handleSelectExample = (example: ExampleTransform) => {
+    openResult({
+      id: example.id,
+      imageDataUrl: example.afterSrc,
+      originalDataUrl: example.beforeSrc,
+      provider: 'openai',
+      model: example.label,
+      createdAt: 0,
+      isExample: true,
+    })
+    setGenerateError(null)
+  }
+
   return (
     <div className="flex min-h-dvh w-full flex-col overflow-x-hidden px-4 py-5 sm:px-6 sm:py-7">
-      {/* Centered Sticker Pack Stage (scroll allowed so Recent tray is never cut off) */}
+      {/* Centered sticker pack stage */}
       <div className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center gap-6 py-2 lg:gap-10 xl:gap-14">
-        {/* Left Sticker Pack Column (elevated above flying cards) */}
+        {/* Left sticker column (elevated above flying cards) */}
         <aside
           aria-label="Hampter sticker examples"
           className="relative z-30 hidden shrink-0 flex-col items-center justify-center gap-6 lg:flex"
@@ -387,7 +295,7 @@ function App() {
           ))}
         </aside>
 
-        {/* Center Studio */}
+        {/* Center studio */}
         <div className="flex w-full max-w-lg flex-col items-center">
           <div className="mb-4 text-center">
             <h1
@@ -411,7 +319,7 @@ function App() {
             </p>
           </div>
 
-          {/* Shared-height Card Stage: sits below side stickers (z-10 < z-30) so thrown cards glide underneath */}
+          {/* Shared-height card stage: sits below side stickers (z-10 < z-30) so thrown cards glide underneath */}
           <div className="relative z-10 w-full">
             {/* Card A: Studio (Generate + Copy), sets exact height */}
             <main
@@ -426,7 +334,7 @@ function App() {
               }`}
             >
               <div className="space-y-4">
-                {/* Mode Switcher */}
+                {/* Mode switcher */}
                 <div
                   role="tablist"
                   aria-label="Generation mode"
@@ -484,7 +392,7 @@ function App() {
                   </button>
                 </div>
 
-                {/* Side-by-side sliding panels: Generate sets height, Copy slides in from the right */}
+                {/* Sliding mode panels: Generate sets height, Copy slides in from the right */}
                 <div className="-mx-1 overflow-hidden">
                   <div
                     className="relative transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
@@ -500,25 +408,20 @@ function App() {
                     >
                       <PhotoDropzone
                         photo={photo}
-                        onSelect={(selected) => {
-                          closeResult()
-                          setGenerateError(null)
-                          setPhoto(selected)
-                        }}
+                        onSelectFile={selectPhotoFile}
                         onClear={() => {
                           setPhoto(null)
                           closeResult()
                           setGenerateError(null)
                         }}
                         error={photoError}
-                        onError={setPhotoError}
                       />
 
                       <ByokPanel
                         provider={provider}
                         onProviderChange={handleProviderChange}
                         models={modelsByProvider[provider]}
-                        isDiscoveringModels={discoveringProvider === provider}
+                        isDiscoveringModels={isDiscovering}
                         model={model}
                         onModelChange={setModel}
                         apiKey={currentApiKey}
@@ -550,7 +453,7 @@ function App() {
               </div>
             </main>
 
-            {/* Card B: Results, exact same height as Card A; only the sticker slides between recent items */}
+            {/* Card B: Results, exact same height as Card A */}
             {resultView && (
               <section
                 aria-label="Generated hampter result"
@@ -578,7 +481,7 @@ function App() {
                     photo &&
                       currentApiKey.trim() &&
                       model &&
-                      !resultView.item.id.startsWith('example-'),
+                      !resultView.item.isExample,
                   )}
                   isGenerating={isGenerating}
                   onRegenerate={handleGenerate}
@@ -588,7 +491,7 @@ function App() {
             )}
           </div>
 
-          {/* Floating Stickers Tray (Recently generated or Examples from → to) */}
+          {/* Floating stickers tray (recently generated or example preview) */}
           <div
             className="animate-intro-rise w-full"
             style={{ animationDelay: '760ms' }}
@@ -596,42 +499,14 @@ function App() {
             <RecentTray
               items={recentResults}
               activeId={activeResult?.id ?? null}
-              onSelectRecent={(item) => {
-                const prevIdx = activeResult
-                  ? recentResults.findIndex((r) => r.id === activeResult.id)
-                  : -1
-                const nextIdx = recentResults.findIndex((r) => r.id === item.id)
-                const dir: SlideDir =
-                  prevIdx !== -1 && nextIdx !== -1 && nextIdx < prevIdx
-                    ? 'backward'
-                    : 'forward'
-                openResult(item, dir)
-                setGenerateError(null)
-              }}
-              onDeleteRecent={(id) => {
-                setRecentResults((prev) => prev.filter((item) => item.id !== id))
-                setResultView((curr) =>
-                  curr?.item.id === id
-                    ? { ...curr, prevItem: null, slideDir: null, open: false }
-                    : curr,
-                )
-              }}
-              onSelectExample={(ex: ExampleTransform) => {
-                openResult({
-                  id: ex.id,
-                  imageDataUrl: ex.afterSrc,
-                  originalDataUrl: ex.beforeSrc,
-                  provider: 'openai',
-                  model: 'Example',
-                  createdAt: 0,
-                })
-                setGenerateError(null)
-              }}
+              onSelectRecent={handleSelectRecent}
+              onDeleteRecent={handleDeleteRecent}
+              onSelectExample={handleSelectExample}
             />
           </div>
         </div>
 
-        {/* Right Sticker Pack Column (elevated above flying cards) */}
+        {/* Right sticker column (elevated above flying cards) */}
         <aside
           aria-label="Hampter sticker examples"
           className="relative z-30 hidden shrink-0 flex-col items-center justify-center gap-6 lg:flex"
@@ -646,7 +521,7 @@ function App() {
         </aside>
       </div>
 
-      {/* Slim Single-Line Footer */}
+      {/* Footer */}
       <footer
         className="animate-intro-rise mx-auto mt-6 flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[11px] text-[#8C8177]"
         style={{ animationDelay: '880ms' }}

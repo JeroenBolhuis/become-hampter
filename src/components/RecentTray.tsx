@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, X } from 'lucide-react'
 import { EXAMPLE_TRANSFORMS, type ExampleTransform } from '../data/examples'
-import type { GeneratedItem } from './ResultCard'
+import type { GeneratedItem } from '../types'
 
 interface RecentTrayProps {
   items: GeneratedItem[]

@@ -1,40 +1,37 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type DragEvent } from 'react'
 import { ImagePlus, X } from 'lucide-react'
-import { validateImageFile } from '../lib/imageUtils'
-
-export interface SelectedPhoto {
-  file: File
-  previewUrl: string
-}
+import type { SelectedPhoto } from '../types'
 
 interface PhotoDropzoneProps {
   photo: SelectedPhoto | null
-  onSelect: (photo: SelectedPhoto) => void
+  onSelectFile: (file: File) => void
   onClear: () => void
   error: string | null
-  onError: (msg: string | null) => void
 }
 
 export function PhotoDropzone({
   photo,
-  onSelect,
+  onSelectFile,
   onClear,
   error,
-  onError,
 }: PhotoDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
 
-  const handleFile = (file: File | undefined) => {
-    if (!file) return
-    const validationError = validateImageFile(file)
-    if (validationError) {
-      onError(validationError)
-      return
-    }
-    onError(null)
-    const previewUrl = URL.createObjectURL(file)
-    onSelect({ file, previewUrl })
+  const handleDragOver = (e: DragEvent) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = () => {
+    setIsDragging(false)
+  }
+
+  const handleDrop = (e: DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+    const file = e.dataTransfer.files?.[0]
+    if (file) onSelectFile(file)
   }
 
   return (
@@ -45,23 +42,17 @@ export function PhotoDropzone({
         accept="image/png,image/jpeg,image/webp"
         className="hidden"
         onChange={(e) => {
-          handleFile(e.target.files?.[0])
+          const file = e.target.files?.[0]
+          if (file) onSelectFile(file)
           e.target.value = ''
         }}
       />
 
       {photo ? (
         <div
-          onDragOver={(e) => {
-            e.preventDefault()
-            setIsDragging(true)
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setIsDragging(false)
-            handleFile(e.dataTransfer.files?.[0])
-          }}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
           className={`flex h-[88px] items-center justify-center rounded-2xl border transition-all duration-200 ${
             isDragging
               ? 'border-dashed border-[#D97736] bg-[#FFF4EA]/70'
@@ -97,16 +88,9 @@ export function PhotoDropzone({
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          onDragOver={(e) => {
-            e.preventDefault()
-            setIsDragging(true)
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setIsDragging(false)
-            handleFile(e.dataTransfer.files?.[0])
-          }}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
           className={`group flex h-[88px] w-full items-center justify-center gap-3 rounded-2xl border border-dashed px-4 text-center transition-all duration-200 active:scale-[0.995] ${
             isDragging
               ? 'border-[#D97736] bg-[#FFF4EA]/70'
