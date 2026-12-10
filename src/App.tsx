@@ -278,7 +278,7 @@ function App() {
   }
 
   return (
-    <div className="flex min-h-dvh w-full flex-col overflow-x-hidden px-4 py-5 sm:px-6 sm:py-7">
+    <div className="flex min-h-dvh w-full flex-col overflow-x-hidden px-3.5 py-4 sm:px-6 sm:py-7">
       {/* Centered sticker pack stage */}
       <div className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center gap-6 py-2 lg:gap-10 xl:gap-14">
         {/* Left sticker column (elevated above flying cards) */}
@@ -297,10 +297,10 @@ function App() {
 
         {/* Center studio */}
         <div className="flex w-full max-w-lg flex-col items-center">
-          <div className="mb-4 text-center">
+          <div className="mb-3.5 w-full text-center [container-type:inline-size] sm:mb-4">
             <h1
               aria-label="Drop a photo. Become hampter."
-              className="text-3xl font-semibold tracking-tight text-[#1F1A16] sm:text-4xl"
+              className="whitespace-nowrap text-[clamp(1.125rem,6.05cqi,2.15rem)] leading-tight font-semibold tracking-tight text-[#1F1A16]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               <AnimatedPhrase text="Drop a photo." startDelayMs={0} stepMs={16} />{' '}
@@ -312,7 +312,7 @@ function App() {
               />
             </h1>
             <p
-              className="animate-intro-rise mt-1.5 text-xs text-[#6E655D] sm:text-sm"
+              className="animate-intro-rise mt-1.5 text-balance text-xs text-[#6E655D] sm:text-sm"
               style={{ animationDelay: '380ms' }}
             >
               Use your own API key or copy the prompt &amp; style reference.
@@ -325,7 +325,7 @@ function App() {
             <main
               aria-hidden={Boolean(activeResult)}
               inert={Boolean(activeResult)}
-              className={`w-full rounded-[28px] border-2 border-white bg-white/95 p-4 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:p-5 ${
+              className={`w-full rounded-[24px] border-2 border-white bg-white/95 p-3.5 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:rounded-[28px] sm:p-5 ${
                 resultView
                   ? resultView.open
                     ? 'animate-card-throw-out pointer-events-none'
@@ -333,7 +333,7 @@ function App() {
                   : 'animate-intro-card'
               }`}
             >
-              <div className="space-y-4">
+              <div className="space-y-3.5 sm:space-y-4">
                 {/* Mode switcher */}
                 <div
                   role="tablist"
@@ -356,18 +356,19 @@ function App() {
                       setMode('byok')
                       setGenerateError(null)
                     }}
-                    className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors duration-200 ${
+                    className={`relative z-10 inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-xs font-semibold transition-colors duration-200 sm:px-3 ${
                       mode === 'byok'
                         ? 'text-[#1F1A16]'
                         : 'text-[#6E655D] hover:text-[#1F1A16]'
                     }`}
                   >
                     <Sparkles
-                      className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                      className={`h-3.5 w-3.5 shrink-0 transition-colors duration-200 ${
                         mode === 'byok' ? 'text-[#D97736]' : 'text-[#9A8F84]'
                       }`}
                     />
-                    Generate with API key
+                    <span className="sm:hidden">Use API key</span>
+                    <span className="hidden sm:inline">Generate with API key</span>
                   </button>
                   <button
                     type="button"
@@ -377,18 +378,19 @@ function App() {
                       setMode('copy')
                       setGenerateError(null)
                     }}
-                    className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors duration-200 ${
+                    className={`relative z-10 inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-xs font-semibold transition-colors duration-200 sm:px-3 ${
                       mode === 'copy'
                         ? 'text-[#1F1A16]'
                         : 'text-[#6E655D] hover:text-[#1F1A16]'
                     }`}
                   >
                     <Copy
-                      className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                      className={`h-3.5 w-3.5 shrink-0 transition-colors duration-200 ${
                         mode === 'copy' ? 'text-[#D97736]' : 'text-[#9A8F84]'
                       }`}
                     />
-                    Copy prompt + ref
+                    <span className="sm:hidden">Copy prompt</span>
+                    <span className="hidden sm:inline">Copy prompt + ref</span>
                   </button>
                 </div>
 
@@ -459,7 +461,7 @@ function App() {
                 aria-label="Generated hampter result"
                 aria-hidden={!resultView.open}
                 inert={!resultView.open}
-                className={`absolute inset-0 w-full rounded-[28px] border-2 border-white bg-white/95 p-4 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:p-5 ${
+                className={`absolute inset-0 w-full rounded-[24px] border-2 border-white bg-white/95 p-3.5 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:rounded-[28px] sm:p-5 ${
                   resultView.open
                     ? 'animate-card-throw-in'
                     : 'animate-card-throw-out pointer-events-none'
@@ -523,7 +525,7 @@ function App() {
 
       {/* Footer */}
       <footer
-        className="animate-intro-rise mx-auto mt-6 flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[11px] text-[#8C8177]"
+        className="animate-intro-rise mx-auto mt-4 flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-center text-[11px] text-[#8C8177] sm:mt-6 sm:gap-x-3"
         style={{ animationDelay: '880ms' }}
       >
         <span>Zero backend · Photos &amp; keys stay in your browser</span>

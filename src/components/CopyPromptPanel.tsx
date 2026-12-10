@@ -166,28 +166,28 @@ export function CopyPromptPanel() {
       <div className="relative flex shrink-0 items-center gap-3">
         <StepBadge step={3} />
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[#1F1A16]">
+          <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#1F1A16]">
             Open AI chat
           </span>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <a
               href="https://chatgpt.com/"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-xl border border-[#E5DED4] bg-white px-2.5 py-1 text-xs font-semibold text-[#1F1A16] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] active:scale-[0.98]"
+              className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-xl border border-[#E5DED4] bg-white px-2 text-xs font-semibold text-[#1F1A16] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] active:scale-[0.98] sm:px-2.5"
             >
               ChatGPT
-              <ExternalLink className="h-3 w-3 text-[#8C8177]" />
+              <ExternalLink className="h-3 w-3 shrink-0 text-[#8C8177]" />
             </a>
             <a
               href="https://gemini.google.com/app"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-xl border border-[#E5DED4] bg-white px-2.5 py-1 text-xs font-semibold text-[#1F1A16] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] active:scale-[0.98]"
+              className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-xl border border-[#E5DED4] bg-white px-2 text-xs font-semibold text-[#1F1A16] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] active:scale-[0.98] sm:px-2.5"
             >
               Gemini
-              <ExternalLink className="h-3 w-3 text-[#8C8177]" />
+              <ExternalLink className="h-3 w-3 shrink-0 text-[#8C8177]" />
             </a>
           </div>
         </div>
@@ -196,7 +196,7 @@ export function CopyPromptPanel() {
       {/* Step 4: Send prompt + ref + photo */}
       <div className="relative flex shrink-0 items-center gap-3">
         <StepBadge step={4} />
-        <p className="text-xs font-semibold text-[#1F1A16]">
+        <p className="text-xs leading-snug font-semibold text-[#1F1A16]">
           Send the prompt, style ref, and the photo to hampterize
         </p>
       </div>

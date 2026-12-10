@@ -43,7 +43,7 @@ export function RecentTray({
             Recently generated
           </p>
 
-          <div className="flex items-center justify-start gap-4 overflow-x-auto px-3 py-3 sm:justify-center">
+          <div className="mx-auto flex w-fit max-w-full items-center gap-3.5 overflow-x-auto px-3 py-3 sm:gap-4">
             {items.map((item, idx) => {
               const isActive = item.id === activeId
               const tilt = STICKER_TILTS[idx % STICKER_TILTS.length]
@@ -162,7 +162,7 @@ export function RecentTray({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(null)}
-                className="rounded-xl border border-[#E5DED4] bg-white px-3 py-2 text-xs font-semibold text-[#4A423B] transition hover:bg-[#FAF8F4] active:scale-[0.98]"
+                className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E5DED4] bg-white px-3 text-xs font-semibold text-[#4A423B] transition hover:bg-[#FAF8F4] active:scale-[0.98]"
               >
                 Cancel
               </button>
@@ -172,7 +172,7 @@ export function RecentTray({
                   onDeleteRecent(confirmDelete.id)
                   setConfirmDelete(null)
                 }}
-                className="rounded-xl bg-[#C94433] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#B03626] active:scale-[0.98]"
+                className="inline-flex h-10 items-center justify-center rounded-xl bg-[#C94433] px-3 text-xs font-semibold text-white transition hover:bg-[#B03626] active:scale-[0.98]"
               >
                 Remove
               </button>
