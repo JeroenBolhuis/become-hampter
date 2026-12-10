@@ -300,7 +300,7 @@ function App() {
           <div className="mb-3.5 w-full text-center [container-type:inline-size] sm:mb-4">
             <h1
               aria-label="Drop a photo. Become hampter."
-              className="whitespace-nowrap text-[clamp(1.125rem,6.05cqi,2.15rem)] leading-tight font-semibold tracking-tight text-[#1F1A16]"
+              className="whitespace-nowrap text-[clamp(1.25rem,7.1cqi,2.25rem)] leading-tight font-semibold tracking-tight text-[#1F1A16]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               <AnimatedPhrase text="Drop a photo." startDelayMs={0} stepMs={16} />{' '}
