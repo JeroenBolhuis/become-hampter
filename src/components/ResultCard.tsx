@@ -162,7 +162,7 @@ export function ResultCard({
       {/* Quiet top meta row + sliding Original / Hampter toggle */}
       <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
         <span
-          key={item.id}
+          key={`${item.provider}:${item.model}`}
           className="animate-fade-in truncate text-xs font-medium text-[#857A70]"
         >
           {PROVIDERS[item.provider].shortName} · {item.model}

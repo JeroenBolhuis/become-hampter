@@ -43,6 +43,51 @@ const LOADING_LINES = [
   'Almost hampter…',
 ]
 
+function splitWordsWithOffsets(text: string): Array<{ word: string; offset: number }> {
+  const result: Array<{ word: string; offset: number }> = []
+  let offset = 0
+  for (const word of text.split(' ')) {
+    result.push({ word, offset })
+    offset += word.length + 1
+  }
+  return result
+}
+
+function AnimatedPhrase({
+  text,
+  startDelayMs = 0,
+  stepMs = 24,
+  className,
+}: {
+  text: string
+  startDelayMs?: number
+  stepMs?: number
+  className?: string
+}) {
+  const words = splitWordsWithOffsets(text)
+
+  return (
+    <span aria-hidden="true" className={className}>
+      {words.map(({ word, offset }, wordIdx) => (
+        <span key={`${word}-${wordIdx}`} className="inline-block whitespace-nowrap">
+          {Array.from(word).map((char, idx) => (
+            <span
+              key={idx}
+              className="animate-letter-in"
+              style={{
+                animationDelay: `${startDelayMs + (offset + idx) * stepMs}ms`,
+              }}
+            >
+              {char}
+            </span>
+          ))}
+          {wordIdx < words.length - 1 ? '\u00A0' : null}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 function readStoredKey(provider: ProviderId): string {
   try {
     return localStorage.getItem(`${STORAGE_PREFIX}${provider}`) ?? ''
@@ -328,13 +373,17 @@ function App() {
     <div className="flex min-h-dvh w-full flex-col overflow-x-hidden px-4 py-5 sm:px-6 sm:py-7">
       {/* Centered Sticker Pack Stage (scroll allowed so Recent tray is never cut off) */}
       <div className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center gap-6 py-2 lg:gap-10 xl:gap-14">
-        {/* Left Sticker Pack Column */}
+        {/* Left Sticker Pack Column — elevated above flying cards */}
         <aside
           aria-label="Hampter sticker examples"
-          className="hidden shrink-0 flex-col items-center justify-center gap-6 lg:flex"
+          className="relative z-30 hidden shrink-0 flex-col items-center justify-center gap-6 lg:flex"
         >
-          {stickers.left.map((sticker) => (
-            <StickerSlot key={sticker.id} sticker={sticker} />
+          {stickers.left.map((sticker, idx) => (
+            <StickerSlot
+              key={sticker.id}
+              sticker={sticker}
+              delayMs={1150 + idx * 280}
+            />
           ))}
         </aside>
 
@@ -342,19 +391,28 @@ function App() {
         <div className="flex w-full max-w-lg flex-col items-center">
           <div className="mb-4 text-center">
             <h1
+              aria-label="Drop a photo. Become hampter."
               className="text-3xl font-semibold tracking-tight text-[#1F1A16] sm:text-4xl"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              Drop a photo.{' '}
-              <span className="text-[#D97736]">Become hampter.</span>
+              <AnimatedPhrase text="Drop a photo." startDelayMs={0} stepMs={16} />{' '}
+              <AnimatedPhrase
+                text="Become hampter."
+                startDelayMs={250}
+                stepMs={16}
+                className="text-[#D97736]"
+              />
             </h1>
-            <p className="mt-1.5 text-xs text-[#6E655D] sm:text-sm">
+            <p
+              className="animate-intro-rise mt-1.5 text-xs text-[#6E655D] sm:text-sm"
+              style={{ animationDelay: '380ms' }}
+            >
               Use your own API key or copy the prompt &amp; style reference.
             </p>
           </div>
 
-          {/* Shared-height Card Stage: Card A (Generate/Copy) and Card B (Results) throw in from left & out to right */}
-          <div className="relative z-20 w-full">
+          {/* Shared-height Card Stage: sits below side stickers (z-10 < z-30) so thrown cards glide underneath */}
+          <div className="relative z-10 w-full">
             {/* Card A: Studio (Generate + Copy) — sets exact height */}
             <main
               aria-hidden={Boolean(activeResult)}
@@ -364,7 +422,7 @@ function App() {
                   ? resultView.open
                     ? 'animate-card-throw-out pointer-events-none'
                     : 'animate-card-throw-in'
-                  : ''
+                  : 'animate-intro-card'
               }`}
             >
               <div className="space-y-4">
@@ -531,56 +589,68 @@ function App() {
           </div>
 
           {/* Floating Stickers Tray (Recently generated or Examples from → to) */}
-          <RecentTray
-            items={recentResults}
-            activeId={activeResult?.id ?? null}
-            onSelectRecent={(item) => {
-              const prevIdx = activeResult
-                ? recentResults.findIndex((r) => r.id === activeResult.id)
-                : -1
-              const nextIdx = recentResults.findIndex((r) => r.id === item.id)
-              const dir: SlideDir =
-                prevIdx !== -1 && nextIdx !== -1 && nextIdx < prevIdx
-                  ? 'backward'
-                  : 'forward'
-              openResult(item, dir)
-              setGenerateError(null)
-            }}
-            onDeleteRecent={(id) => {
-              setRecentResults((prev) => prev.filter((item) => item.id !== id))
-              setResultView((curr) =>
-                curr?.item.id === id
-                  ? { ...curr, prevItem: null, slideDir: null, open: false }
-                  : curr,
-              )
-            }}
-            onSelectExample={(ex: ExampleTransform) => {
-              openResult({
-                id: ex.id,
-                imageDataUrl: ex.afterSrc,
-                originalDataUrl: ex.beforeSrc,
-                provider: 'openai',
-                model: 'Example',
-                createdAt: 0,
-              })
-              setGenerateError(null)
-            }}
-          />
+          <div
+            className="animate-intro-rise w-full"
+            style={{ animationDelay: '760ms' }}
+          >
+            <RecentTray
+              items={recentResults}
+              activeId={activeResult?.id ?? null}
+              onSelectRecent={(item) => {
+                const prevIdx = activeResult
+                  ? recentResults.findIndex((r) => r.id === activeResult.id)
+                  : -1
+                const nextIdx = recentResults.findIndex((r) => r.id === item.id)
+                const dir: SlideDir =
+                  prevIdx !== -1 && nextIdx !== -1 && nextIdx < prevIdx
+                    ? 'backward'
+                    : 'forward'
+                openResult(item, dir)
+                setGenerateError(null)
+              }}
+              onDeleteRecent={(id) => {
+                setRecentResults((prev) => prev.filter((item) => item.id !== id))
+                setResultView((curr) =>
+                  curr?.item.id === id
+                    ? { ...curr, prevItem: null, slideDir: null, open: false }
+                    : curr,
+                )
+              }}
+              onSelectExample={(ex: ExampleTransform) => {
+                openResult({
+                  id: ex.id,
+                  imageDataUrl: ex.afterSrc,
+                  originalDataUrl: ex.beforeSrc,
+                  provider: 'openai',
+                  model: 'Example',
+                  createdAt: 0,
+                })
+                setGenerateError(null)
+              }}
+            />
+          </div>
         </div>
 
-        {/* Right Sticker Pack Column */}
+        {/* Right Sticker Pack Column — elevated above flying cards */}
         <aside
           aria-label="Hampter sticker examples"
-          className="hidden shrink-0 flex-col items-center justify-center gap-6 lg:flex"
+          className="relative z-30 hidden shrink-0 flex-col items-center justify-center gap-6 lg:flex"
         >
-          {stickers.right.map((sticker) => (
-            <StickerSlot key={sticker.id} sticker={sticker} />
+          {stickers.right.map((sticker, idx) => (
+            <StickerSlot
+              key={sticker.id}
+              sticker={sticker}
+              delayMs={1290 + idx * 280}
+            />
           ))}
         </aside>
       </div>
 
       {/* Slim Single-Line Footer */}
-      <footer className="mx-auto mt-6 flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[11px] text-[#8C8177]">
+      <footer
+        className="animate-intro-rise mx-auto mt-6 flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[11px] text-[#8C8177]"
+        style={{ animationDelay: '880ms' }}
+      >
         <span>Zero backend · Photos &amp; keys stay in your browser</span>
         <span aria-hidden="true">·</span>
         <a

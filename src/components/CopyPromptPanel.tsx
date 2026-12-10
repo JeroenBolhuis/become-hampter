@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Copy, Download, ExternalLink } from 'lucide-react'
+import { Check, Copy, Download, ExternalLink, Loader2 } from 'lucide-react'
 import { COPY_PROMPT_WITH_REF, REFERENCE_IMAGE_URL } from '../data/prompt'
 import {
   copyImageToClipboard,
@@ -7,15 +7,32 @@ import {
   urlToPngImage,
 } from '../lib/imageUtils'
 
+function StepBadge({ step, done }: { step: number; done?: boolean }) {
+  return (
+    <span
+      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold transition-all duration-200 ${
+        done
+          ? 'bg-[#D97736] text-white'
+          : 'border border-[#E2D9CE] bg-[#FAF8F4] text-[#6E655D]'
+      }`}
+    >
+      {done ? <Check className="h-3.5 w-3.5 stroke-[2.5]" /> : step}
+    </span>
+  )
+}
+
 export function CopyPromptPanel() {
   const [copiedPrompt, setCopiedPrompt] = useState(false)
+  const [doneStep1, setDoneStep1] = useState(false)
   const [copiedRef, setCopiedRef] = useState(false)
+  const [doneStep2, setDoneStep2] = useState(false)
   const [downloadingRef, setDownloadingRef] = useState(false)
   const [note, setNote] = useState<string | null>(null)
 
   const handleCopyPrompt = async () => {
     await navigator.clipboard.writeText(COPY_PROMPT_WITH_REF)
     setCopiedPrompt(true)
+    setDoneStep1(true)
     setTimeout(() => setCopiedPrompt(false), 2000)
   }
 
@@ -28,6 +45,7 @@ export function CopyPromptPanel() {
         return
       }
       setCopiedRef(true)
+      setDoneStep2(true)
       setTimeout(() => setCopiedRef(false), 2000)
     } catch {
       setNote('Could not copy image to clipboard — use Download instead.')
@@ -40,6 +58,7 @@ export function CopyPromptPanel() {
     try {
       const png = await urlToPngImage(REFERENCE_IMAGE_URL, 1400)
       downloadBlob(png.blob, 'hampter-style-reference.png')
+      setDoneStep2(true)
     } catch {
       setNote('Could not prepare the reference sheet.')
     } finally {
@@ -48,115 +67,134 @@ export function CopyPromptPanel() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-3 overflow-hidden">
-      {/* 1. Prompt box — shrinks to fit Generate tab height and truncates overflow cleanly */}
-      <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-[#E8E2D9] bg-[#FAF8F4]/75 p-3.5">
-        <div className="flex shrink-0 items-center justify-between gap-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8C8177]">
-            1. Prompt
-          </p>
-          <button
-            type="button"
-            onClick={handleCopyPrompt}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#1F1A16] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#352E28] active:scale-[0.98]"
-          >
-            {copiedPrompt ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-[#F6B47B]" />
-                Copied
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                Copy prompt
-              </>
-            )}
-          </button>
-        </div>
+    <div className="relative flex h-full flex-col gap-3 py-0.5">
+      {/* Subtle vertical step connector */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-4 bottom-4 left-[11.5px] w-px bg-[#EAE4DC]"
+      />
 
-        <div className="relative mt-2 min-h-0 flex-1 overflow-hidden">
-          <p className="text-xs leading-relaxed whitespace-pre-line text-[#4A423B]">
-            {COPY_PROMPT_WITH_REF}
-          </p>
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-[#FAF8F4] to-transparent" />
-        </div>
-      </div>
+      {/* Step 1: Copy prompt — shares remaining vertical space with Step 2 */}
+      <div className="relative flex min-h-0 flex-1 items-start gap-3">
+        <StepBadge step={1} done={doneStep1} />
+        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+          <span className="shrink-0 text-xs font-semibold text-[#1F1A16]">
+            Copy prompt
+          </span>
 
-      {/* 2. Style Reference (3x3 grid) */}
-      <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-[#E8E2D9] bg-[#FAF8F4]/75 p-3">
-        <img
-          src={REFERENCE_IMAGE_URL}
-          alt="3x3 hampter style reference grid"
-          className="h-20 w-20 shrink-0 rounded-xl border border-[#E8E2D9] bg-white object-cover"
-        />
-
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8C8177]">
-            2. Style reference (3×3)
-          </p>
-          <p className="mt-0.5 text-xs text-[#6E655D]">
-            Attach this grid + your photo in ChatGPT or Gemini.
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="relative mt-1 flex min-h-0 flex-1 items-start gap-2 overflow-hidden rounded-xl border border-[#EFE9E0] bg-[#FAF8F4]/80 py-2 pr-2 pl-3">
+            <div className="relative h-full min-h-0 min-w-0 flex-1 overflow-y-auto pr-1">
+              <p className="text-[11px] leading-relaxed whitespace-pre-line text-[#5C534B]">
+                {COPY_PROMPT_WITH_REF}
+              </p>
+            </div>
             <button
               type="button"
-              onClick={handleDownloadRef}
-              disabled={downloadingRef}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D9CE] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1F1A16] transition hover:border-[#D97736] hover:text-[#D97736] disabled:opacity-60"
+              onClick={handleCopyPrompt}
+              aria-label="Copy prompt"
+              title={copiedPrompt ? 'Copied' : 'Copy prompt'}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5DED4] bg-white text-[#5C534B] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] hover:text-[#1F1A16] active:scale-95"
             >
-              <Download className="h-3.5 w-3.5" />
-              {downloadingRef ? 'Saving…' : 'Download ref'}
-            </button>
-            <button
-              type="button"
-              onClick={handleCopyRef}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D9CE] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#4A423B] transition hover:border-[#C8BEB2] hover:text-[#1F1A16]"
-            >
-              {copiedRef ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-[#D97736]" />
-                  Copied
-                </>
+              {copiedPrompt ? (
+                <Check className="h-3.5 w-3.5 text-[#D97736]" />
               ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  Copy ref
-                </>
+                <Copy className="h-3.5 w-3.5" />
               )}
             </button>
           </div>
         </div>
       </div>
 
-      {note && (
-        <p className="shrink-0 rounded-xl bg-[#FFF4EA] px-3 py-1.5 text-xs text-[#9A5323]">
-          {note}
-        </p>
-      )}
+      {/* Step 2: Style reference — shares remaining vertical space with Step 1 */}
+      <div className="relative flex min-h-0 flex-1 items-start gap-3">
+        <StepBadge step={2} done={doneStep2} />
+        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+          <span className="shrink-0 text-xs font-semibold text-[#1F1A16]">
+            Grab style reference
+          </span>
 
-      {/* 3. Quick links */}
-      <div className="flex shrink-0 items-center justify-between text-xs text-[#7D736A]">
-        <span>Open in your AI chat:</span>
-        <div className="flex items-center gap-3">
-          <a
-            href="https://chatgpt.com/"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-[#4A423B] transition hover:text-[#D97736]"
-          >
-            ChatGPT
-            <ExternalLink className="h-3 w-3" />
-          </a>
-          <a
-            href="https://gemini.google.com/"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-[#4A423B] transition hover:text-[#D97736]"
-          >
-            Gemini
-            <ExternalLink className="h-3 w-3" />
-          </a>
+          <div className="mt-1 flex min-h-0 flex-1 items-center justify-between gap-3 rounded-xl border border-[#EFE9E0] bg-[#FAF8F4]/80 p-2">
+            <img
+              src={REFERENCE_IMAGE_URL}
+              alt="3x3 hampter style reference grid"
+              className="aspect-square h-full max-h-full shrink-0 rounded-lg border border-[#E8E2D9] bg-white object-cover"
+            />
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleDownloadRef}
+                disabled={downloadingRef}
+                aria-label="Download style reference"
+                title="Download reference"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5DED4] bg-white text-[#5C534B] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] hover:text-[#1F1A16] active:scale-95 disabled:opacity-60"
+              >
+                {downloadingRef ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyRef}
+                aria-label="Copy style reference"
+                title={copiedRef ? 'Copied' : 'Copy reference'}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5DED4] bg-white text-[#5C534B] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] hover:text-[#1F1A16] active:scale-95"
+              >
+                {copiedRef ? (
+                  <Check className="h-3.5 w-3.5 text-[#D97736]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {note && (
+            <p className="animate-fade-in mt-1 shrink-0 text-[11px] text-[#9A5323]">
+              {note}
+            </p>
+          )}
         </div>
+      </div>
+
+      {/* Step 3: Open AI chat — compact single row */}
+      <div className="relative flex shrink-0 items-center gap-3">
+        <StepBadge step={3} />
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-[#1F1A16]">
+            Open AI chat
+          </span>
+
+          <div className="flex items-center gap-1.5">
+            <a
+              href="https://chatgpt.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#E5DED4] bg-white px-2.5 py-1 text-xs font-semibold text-[#1F1A16] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] active:scale-[0.98]"
+            >
+              ChatGPT
+              <ExternalLink className="h-3 w-3 text-[#8C8177]" />
+            </a>
+            <a
+              href="https://gemini.google.com/app"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#E5DED4] bg-white px-2.5 py-1 text-xs font-semibold text-[#1F1A16] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] active:scale-[0.98]"
+            >
+              Gemini
+              <ExternalLink className="h-3 w-3 text-[#8C8177]" />
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* Step 4: Send prompt + ref + photo — compact single row */}
+      <div className="relative flex shrink-0 items-center gap-3">
+        <StepBadge step={4} />
+        <p className="text-xs font-semibold text-[#1F1A16]">
+          Send the prompt, style ref, and the photo to hampterize
+        </p>
       </div>
     </div>
   )
