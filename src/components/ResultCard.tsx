@@ -105,11 +105,11 @@ export function ResultCard({
     setNoteState(null)
     try {
       const blob = await dataUrlToBlob(item.imageDataUrl)
-      downloadBlob(blob, 'turn-me-hampter.png')
+      downloadBlob(blob, 'become-hampter.png')
     } catch {
       setNoteState({
         id: item.id,
-        text: 'Could not download PNG — try right-clicking the image to save.',
+        text: 'Could not download PNG. Try right-clicking the image to save.',
       })
     } finally {
       setBusy(null)
@@ -211,7 +211,7 @@ export function ResultCard({
         )}
       </div>
 
-      {/* Sticker showcase — only the sticker slides horizontally when switching recent items */}
+      {/* Sticker showcase: only the sticker slides horizontally when switching recent items */}
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-[#EFE9E0] bg-[#FAF8F4] p-3.5">
         {prevItem && slideDir && (
           <div

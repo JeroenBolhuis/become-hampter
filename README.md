@@ -1,14 +1,14 @@
-# Turn Me Hampter
+# Become Hampter
 
-Minimalist, privacy-first web app styled like a sticker pack to turn photos into hampter illustrations & WhatsApp stickers.
+Minimalist, privacy-first web app styled like a sticker pack to turn photos into hampter illustrations and WhatsApp stickers.
 
 ## Features
 
-- **Sticker-Pack Single-Viewport UI:** Fits cleanly in a single screen with die-cut sticker slots flanking the studio.
-- **Bring Your Own Key (BYOK):** Works directly from the browser with **Google Gemini (Nano Banana)**, **OpenAI (GPT Image)**, and **OpenRouter** (plus custom model IDs), always attaching the hampter style reference sheet.
-- **Zero-Key Mode:** Copy the prompt, download/copy the style reference, or download a combined `reference + your photo` sheet to paste into ChatGPT or Gemini.
+- **Sticker-Pack Single-Viewport UI:** Fits cleanly on one screen with die-cut sticker slots flanking the studio.
+- **Bring Your Own Key (BYOK):** Calls **OpenAI (GPT Image)**, **Google Gemini (Nano Banana)**, or **OpenRouter** directly from your browser with automatic model discovery and the hampter style reference sheet attached.
+- **Zero-Key Mode:** Copy the prompt, download or copy the style reference, and paste into ChatGPT or Gemini.
 - **WhatsApp Sticker Export:** One-click `512×512` WebP export automatically compressed under 100 KB.
-- **Zero Server Storage:** Static build with no database — photos and API keys never touch a backend.
+- **Zero Server Storage:** Static build with no database. Photos and API keys never touch a backend.
 
 ## Adding Your Sticker & Reference Images
 

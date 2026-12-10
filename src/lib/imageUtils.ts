@@ -17,13 +17,13 @@ const ALLOWED_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp'])
 
 export function validateImageFile(file: File): string | null {
   if (file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif')) {
-    return 'No GIFs please — drop a PNG, JPG, or WebP photo instead.'
+    return 'No GIFs please. Drop a PNG, JPG, or WebP photo instead.'
   }
   if (!ALLOWED_TYPES.has(file.type)) {
     return 'Please choose a PNG, JPG, or WebP image.'
   }
   if (file.size > 20 * 1024 * 1024) {
-    return 'That photo is over 20 MB — try a slightly smaller image.'
+    return 'That photo is over 20 MB. Try a slightly smaller image.'
   }
   return null
 }

@@ -385,7 +385,7 @@ async function generateWithGoogle({
     const msg = await readErrorMessage(response)
     if (msg.includes('does not have access to model')) {
       throw new Error(
-        `${msg} — Try another model from the dropdown, verify your OpenAI org / project model permissions at platform.openai.com, or switch to OpenRouter.`,
+        `${msg.replace(/\.$/, '')}. Try another model from the dropdown, verify your OpenAI org / project model permissions at platform.openai.com, or switch to OpenRouter.`,
       )
     }
     throw new Error(msg)
@@ -464,7 +464,7 @@ async function generateWithOpenAI({
     const msg = await readErrorMessage(response)
     if (msg.includes('does not have access to model')) {
       throw new Error(
-        `${msg} — Try another model from the dropdown, verify your OpenAI org / project model permissions at platform.openai.com, or switch to OpenRouter.`,
+        `${msg.replace(/\.$/, '')}. Try another model from the dropdown, verify your OpenAI org / project model permissions at platform.openai.com, or switch to OpenRouter.`,
       )
     }
     throw new Error(msg)
@@ -529,7 +529,7 @@ async function generateWithOpenRouter({
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey.trim()}`,
       'HTTP-Referer': window.location.origin,
-      'X-Title': 'Turn Me Hampter',
+      'X-Title': 'Become Hampter',
     },
     body: JSON.stringify({
       model,
@@ -543,7 +543,7 @@ async function generateWithOpenRouter({
     const msg = await readErrorMessage(response)
     if (msg.includes('does not have access to model')) {
       throw new Error(
-        `${msg} — Try another model from the dropdown, verify your OpenAI org / project model permissions at platform.openai.com, or switch to OpenRouter.`,
+        `${msg.replace(/\.$/, '')}. Try another model from the dropdown, verify your OpenAI org / project model permissions at platform.openai.com, or switch to OpenRouter.`,
       )
     }
     throw new Error(msg)

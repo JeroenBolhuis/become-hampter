@@ -41,14 +41,14 @@ export function CopyPromptPanel() {
     try {
       const ok = await copyImageToClipboard(REFERENCE_IMAGE_URL)
       if (!ok) {
-        setNote('Clipboard image copy is not supported here — use Download instead.')
+        setNote('Clipboard image copy is not supported here. Use Download instead.')
         return
       }
       setCopiedRef(true)
       setDoneStep2(true)
       setTimeout(() => setCopiedRef(false), 2000)
     } catch {
-      setNote('Could not copy image to clipboard — use Download instead.')
+      setNote('Could not copy image to clipboard. Use Download instead.')
     }
   }
 
@@ -74,7 +74,7 @@ export function CopyPromptPanel() {
         className="pointer-events-none absolute top-4 bottom-4 left-[11.5px] w-px bg-[#EAE4DC]"
       />
 
-      {/* Step 1: Copy prompt — shares remaining vertical space with Step 2 */}
+      {/* Step 1: Copy prompt (shares remaining vertical space with Step 2) */}
       <div className="relative flex min-h-0 flex-1 items-start gap-3">
         <StepBadge step={1} done={doneStep1} />
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
@@ -105,7 +105,7 @@ export function CopyPromptPanel() {
         </div>
       </div>
 
-      {/* Step 2: Style reference — shares remaining vertical space with Step 1 */}
+      {/* Step 2: Style reference (shares remaining vertical space with Step 1) */}
       <div className="relative flex min-h-0 flex-1 items-start gap-3">
         <StepBadge step={2} done={doneStep2} />
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
@@ -158,7 +158,7 @@ export function CopyPromptPanel() {
         </div>
       </div>
 
-      {/* Step 3: Open AI chat — compact single row */}
+      {/* Step 3: Open AI chat (compact single row) */}
       <div className="relative flex shrink-0 items-center gap-3">
         <StepBadge step={3} />
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
@@ -189,7 +189,7 @@ export function CopyPromptPanel() {
         </div>
       </div>
 
-      {/* Step 4: Send prompt + ref + photo — compact single row */}
+      {/* Step 4: Send prompt + ref + photo (compact single row) */}
       <div className="relative flex shrink-0 items-center gap-3">
         <StepBadge step={4} />
         <p className="text-xs font-semibold text-[#1F1A16]">

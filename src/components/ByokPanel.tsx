@@ -202,7 +202,7 @@ export function ByokPanel({
           ) : (
             <>
               <Sparkles className="h-4 w-4" />
-              Turn Me Hampter
+              Become Hampter
             </>
           )}
         </button>

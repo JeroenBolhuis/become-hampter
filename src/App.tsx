@@ -33,8 +33,8 @@ interface ResultViewState {
   open: boolean
 }
 
-const STORAGE_PREFIX = 'tmh:key:'
-const RECENT_STORAGE_KEY = 'tmh:recent'
+const STORAGE_PREFIX = 'becomehampter:key:'
+const RECENT_STORAGE_KEY = 'becomehampter:recent'
 const MAX_RECENT = 6
 const LOADING_LINES = [
   'Puffing cheeks…',
@@ -373,7 +373,7 @@ function App() {
     <div className="flex min-h-dvh w-full flex-col overflow-x-hidden px-4 py-5 sm:px-6 sm:py-7">
       {/* Centered Sticker Pack Stage (scroll allowed so Recent tray is never cut off) */}
       <div className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center gap-6 py-2 lg:gap-10 xl:gap-14">
-        {/* Left Sticker Pack Column — elevated above flying cards */}
+        {/* Left Sticker Pack Column (elevated above flying cards) */}
         <aside
           aria-label="Hampter sticker examples"
           className="relative z-30 hidden shrink-0 flex-col items-center justify-center gap-6 lg:flex"
@@ -413,7 +413,7 @@ function App() {
 
           {/* Shared-height Card Stage: sits below side stickers (z-10 < z-30) so thrown cards glide underneath */}
           <div className="relative z-10 w-full">
-            {/* Card A: Studio (Generate + Copy) — sets exact height */}
+            {/* Card A: Studio (Generate + Copy), sets exact height */}
             <main
               aria-hidden={Boolean(activeResult)}
               inert={Boolean(activeResult)}
@@ -550,7 +550,7 @@ function App() {
               </div>
             </main>
 
-            {/* Card B: Results — exact same height as Card A; only the sticker slides between recent items */}
+            {/* Card B: Results, exact same height as Card A; only the sticker slides between recent items */}
             {resultView && (
               <section
                 aria-label="Generated hampter result"
@@ -631,7 +631,7 @@ function App() {
           </div>
         </div>
 
-        {/* Right Sticker Pack Column — elevated above flying cards */}
+        {/* Right Sticker Pack Column (elevated above flying cards) */}
         <aside
           aria-label="Hampter sticker examples"
           className="relative z-30 hidden shrink-0 flex-col items-center justify-center gap-6 lg:flex"
@@ -663,7 +663,7 @@ function App() {
         </a>
         <span aria-hidden="true">·</span>
         <a
-          href="https://github.com/JeroenBolhuis/turn-me-hampter"
+          href="https://github.com/JeroenBolhuis/become-hampter"
           target="_blank"
           rel="noreferrer"
           className="font-medium text-[#5C534B] transition hover:text-[#D97736]"
