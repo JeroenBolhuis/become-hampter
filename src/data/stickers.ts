@@ -20,6 +20,8 @@ export const ALL_STICKERS: StickerAsset[] = [
   { id: 'hampter-07', src: '/stickers/hampter-07.png', alt: 'Tipsy hampter' },
   { id: 'hampter-08', src: '/stickers/hampter-08.png', alt: 'Watermelon hampter' },
   { id: 'hampter-09', src: '/stickers/hampter-09.png', alt: 'Chef hampter' },
+  { id: 'hampter-10', src: '/stickers/hampter-10.png', alt: 'Smiling hampter' },
+  { id: 'hampter-11', src: '/stickers/hampter-11.png', alt: 'Big grin hampter' },
 ]
 
 const SLOT_LAYOUT: Array<{ side: 'left' | 'right'; rotation: number; offsetX: string }> = [
