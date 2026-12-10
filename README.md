@@ -30,8 +30,11 @@ npm run build
 npm run preview
 ```
 
-## Cloudflare Pages
+## Cloudflare Deployment
 
-- **Build command:** `npm run build`
-- **Build output directory:** `dist`
-- **Node version:** `22`
+Configured for Cloudflare Workers Static Assets in `wrangler.jsonc`:
+
+```bash
+npm run build
+npx wrangler deploy
+```
