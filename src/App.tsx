@@ -57,8 +57,8 @@ function App() {
   const [photo, setPhoto] = useState<SelectedPhoto | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
 
-  const [provider, setProvider] = useState<ProviderId>('google')
-  const [model, setModel] = useState<string>(PROVIDERS.google.defaultModel)
+  const [provider, setProvider] = useState<ProviderId>('openai')
+  const [model, setModel] = useState<string>(PROVIDERS.openai.defaultModel)
   const [customModel, setCustomModel] = useState<string>('')
   const [modelsByProvider, setModelsByProvider] = useState<
     Record<ProviderId, ModelOption[]>

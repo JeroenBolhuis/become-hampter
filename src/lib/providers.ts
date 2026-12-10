@@ -14,6 +14,7 @@ export interface ProviderConfig {
   name: string
   shortName: string
   badge: string
+  recommended?: boolean
   keyPlaceholder: string
   keyUrl: string
   keyUrlLabel: string
@@ -57,21 +58,22 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     name: 'OpenAI',
     shortName: 'GPT Image',
     badge: 'OpenAI API',
+    recommended: true,
     keyPlaceholder: 'sk-proj-...',
     keyUrl: 'https://platform.openai.com/api-keys',
     keyUrlLabel: 'Get an OpenAI API key',
-    defaultModel: 'gpt-image-1-mini',
+    defaultModel: 'gpt-image-1.5',
     models: [
       {
-        id: 'gpt-image-1-mini',
-        label: 'GPT Image 1 Mini',
-        estimatedCost: '~$0.005',
+        id: 'gpt-image-1.5',
+        label: 'GPT Image 1.5 ★ Recommended',
+        estimatedCost: '~$0.011',
         outputSpec: '1024px · low',
       },
       {
-        id: 'gpt-image-1.5',
-        label: 'GPT Image 1.5',
-        estimatedCost: '~$0.011',
+        id: 'gpt-image-1-mini',
+        label: 'GPT Image 1 Mini (cheapest)',
+        estimatedCost: '~$0.005',
         outputSpec: '1024px · low',
       },
       {
@@ -151,8 +153,8 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
 }
 
 export const PROVIDER_LIST: ProviderConfig[] = [
-  PROVIDERS.google,
   PROVIDERS.openai,
+  PROVIDERS.google,
   PROVIDERS.openrouter,
 ]
 

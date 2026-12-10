@@ -85,12 +85,19 @@ export function ByokPanel({
                     : 'border-[#E8E2D9] bg-white hover:border-[#D4CBBF]'
                 }`}
               >
-                <div
-                  className={`text-xs font-semibold ${
-                    active ? 'text-[#A64E18]' : 'text-[#1F1A16]'
-                  }`}
-                >
-                  {item.shortName}
+                <div className="flex items-center justify-between gap-1">
+                  <div
+                    className={`truncate text-xs font-semibold ${
+                      active ? 'text-[#A64E18]' : 'text-[#1F1A16]'
+                    }`}
+                  >
+                    {item.shortName}
+                  </div>
+                  {item.recommended && (
+                    <span className="shrink-0 rounded-full bg-[#D97736]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#B5591C]">
+                      Best
+                    </span>
+                  )}
                 </div>
                 <div className="mt-0.5 truncate text-[11px] text-[#857A70]">
                   {item.badge}
