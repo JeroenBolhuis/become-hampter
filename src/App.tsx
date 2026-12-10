@@ -7,6 +7,7 @@ import { RecentTray } from './components/RecentTray'
 import { ResultCard, type GeneratedItem } from './components/ResultCard'
 import { StickerSlot } from './components/StickerSlot'
 import { HAMPTER_PROMPT, REFERENCE_IMAGE_URL } from './data/prompt'
+import type { ExampleTransform } from './data/examples'
 import { getRandomizedStickerSlots } from './data/stickers'
 import {
   compressForStorage,
@@ -346,7 +347,12 @@ function App() {
               <ResultCard
                 key={activeResult.id}
                 item={activeResult}
-                canRegenerate={Boolean(photo && currentApiKey.trim() && resolvedModel)}
+                canRegenerate={Boolean(
+                  photo &&
+                    currentApiKey.trim() &&
+                    resolvedModel &&
+                    !activeResult.id.startsWith('example-'),
+                )}
                 isGenerating={isGenerating}
                 onRegenerate={handleGenerate}
                 onMakeAnother={handleMakeAnother}
@@ -451,17 +457,28 @@ function App() {
             )}
           </main>
 
-          {/* Recently Generated Tray (persisted in localStorage, shown under both Generate & Result) */}
+          {/* Floating Stickers Tray (Recently generated or Examples from → to) */}
           <RecentTray
             items={recentResults}
             activeId={activeResult?.id ?? null}
-            onSelect={(item) => {
+            onSelectRecent={(item) => {
               setActiveResult(item)
               setGenerateError(null)
             }}
-            onClear={() => {
-              setRecentResults([])
-              setActiveResult(null)
+            onDeleteRecent={(id) => {
+              setRecentResults((prev) => prev.filter((item) => item.id !== id))
+              setActiveResult((curr) => (curr?.id === id ? null : curr))
+            }}
+            onSelectExample={(ex: ExampleTransform) => {
+              setActiveResult({
+                id: ex.id,
+                imageDataUrl: ex.afterSrc,
+                originalDataUrl: ex.beforeSrc,
+                provider: 'openai',
+                model: 'Example',
+                createdAt: 0,
+              })
+              setGenerateError(null)
             }}
           />
         </div>
