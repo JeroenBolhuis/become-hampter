@@ -115,6 +115,11 @@ function App() {
       discoverImageModels(provider, trimmed, controller.signal)
         .then((list) => {
           setModelsByProvider((prev) => ({ ...prev, [provider]: list }))
+          setModel((current) => {
+            if (current === 'custom') return current
+            if (list.some((m) => m.id === current)) return current
+            return list[0]?.id ?? current
+          })
         })
         .catch(() => {
           // keep presets on error
@@ -175,7 +180,7 @@ function App() {
 
   const handleProviderChange = (next: ProviderId) => {
     setProvider(next)
-    setModel(PROVIDERS[next].defaultModel)
+    setModel(modelsByProvider[next][0]?.id ?? PROVIDERS[next].defaultModel)
     setCustomModel('')
     setGenerateError(null)
   }

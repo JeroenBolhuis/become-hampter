@@ -62,24 +62,18 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     keyPlaceholder: 'sk-proj-...',
     keyUrl: 'https://platform.openai.com/api-keys',
     keyUrlLabel: 'Get an OpenAI API key',
-    defaultModel: 'gpt-image-1.5',
+    defaultModel: 'gpt-image-2.6-flare',
     models: [
       {
-        id: 'gpt-image-1.5',
-        label: 'GPT Image 1.5 ★ Recommended',
-        estimatedCost: '~$0.011',
+        id: 'gpt-image-2.6-flare',
+        label: 'GPT Image 2.6 Flare ★ Recommended',
+        estimatedCost: '~$0.01',
         outputSpec: '1024px · low',
       },
       {
-        id: 'gpt-image-1-mini',
-        label: 'GPT Image 1 Mini (cheapest)',
-        estimatedCost: '~$0.005',
-        outputSpec: '1024px · low',
-      },
-      {
-        id: 'gpt-image-1',
-        label: 'GPT Image 1',
-        estimatedCost: '~$0.013',
+        id: 'gpt-image-2.6-sunburst',
+        label: 'GPT Image 2.6 Sunburst',
+        estimatedCost: '~$0.03',
         outputSpec: '1024px · low',
       },
       {
@@ -89,15 +83,21 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         outputSpec: '1024px · low',
       },
       {
-        id: 'gpt-image-2.6-flare',
-        label: 'GPT Image 2.6 Flare',
-        estimatedCost: '~$0.01',
+        id: 'gpt-image-2.5-sunburst',
+        label: 'GPT Image 2.5 Sunburst',
+        estimatedCost: '~$0.03',
         outputSpec: '1024px · low',
       },
       {
-        id: 'gpt-image-2.6-sunburst',
-        label: 'GPT Image 2.6 Sunburst',
-        estimatedCost: '~$0.03',
+        id: 'gpt-image-1-mini',
+        label: 'GPT Image 1 Mini',
+        estimatedCost: '~$0.005',
+        outputSpec: '1024px · low',
+      },
+      {
+        id: 'gpt-image-1',
+        label: 'GPT Image 1',
+        estimatedCost: '~$0.013',
         outputSpec: '1024px · low',
       },
     ],
@@ -158,23 +158,20 @@ export const PROVIDER_LIST: ProviderConfig[] = [
   PROVIDERS.openrouter,
 ]
 
-function mergeModels(base: ModelOption[], discovered: ModelOption[]): ModelOption[] {
-  const map = new Map<string, ModelOption>()
-  for (const m of base) {
-    map.set(m.id, m)
+function enrichLiveModels(presets: ModelOption[], discovered: ModelOption[]): ModelOption[] {
+  const presetMap = new Map<string, ModelOption>()
+  for (const p of presets) {
+    presetMap.set(p.id, p)
   }
-  for (const m of discovered) {
-    const existing = map.get(m.id)
-    if (existing) {
-      map.set(m.id, {
-        ...existing,
-        estimatedCost: m.estimatedCost ?? existing.estimatedCost,
-      })
-    } else {
-      map.set(m.id, m)
+
+  return discovered.map((item) => {
+    const preset = presetMap.get(item.id)
+    if (!preset) return item
+    return {
+      ...preset,
+      estimatedCost: item.estimatedCost ?? preset.estimatedCost,
     }
-  }
-  return Array.from(map.values())
+  })
 }
 
 function formatPriceEstimate(usd: number): string | undefined {
@@ -237,7 +234,7 @@ export async function discoverImageModels(
       })
     }
 
-    return discovered.length > 0 ? mergeModels(presets, discovered) : presets
+    return discovered.length > 0 ? enrichLiveModels(presets, discovered) : presets
   }
 
   const trimmedKey = apiKey?.trim()
@@ -274,7 +271,7 @@ export async function discoverImageModels(
       })
     }
 
-    return discovered.length > 0 ? mergeModels(presets, discovered) : presets
+    return discovered.length > 0 ? enrichLiveModels(presets, discovered) : presets
   }
 
   if (provider === 'openai') {
@@ -297,7 +294,7 @@ export async function discoverImageModels(
       })
     }
 
-    return discovered.length > 0 ? mergeModels(presets, discovered) : presets
+    return discovered.length > 0 ? enrichLiveModels(presets, discovered) : presets
   }
 
   return presets
