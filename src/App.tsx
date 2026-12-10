@@ -525,28 +525,32 @@ function App() {
 
       {/* Footer */}
       <footer
-        className="animate-intro-rise mx-auto mt-4 flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-center text-[11px] text-[#8C8177] sm:mt-6 sm:gap-x-3"
+        className="animate-intro-rise mx-auto mt-4 flex w-full max-w-6xl shrink-0 flex-col items-center justify-center gap-y-1 text-center text-[11px] text-[#8C8177] sm:mt-6 sm:flex-row sm:gap-x-3"
         style={{ animationDelay: '880ms' }}
       >
         <span>Zero backend · Photos &amp; keys stay in your browser</span>
-        <span aria-hidden="true">·</span>
-        <a
-          href="https://jeroen-bolhuis.nl"
-          target="_blank"
-          rel="noreferrer"
-          className="font-medium text-[#5C534B] transition hover:text-[#D97736]"
-        >
-          jeroen-bolhuis.nl
-        </a>
-        <span aria-hidden="true">·</span>
-        <a
-          href="https://github.com/JeroenBolhuis/become-hampter"
-          target="_blank"
-          rel="noreferrer"
-          className="font-medium text-[#5C534B] transition hover:text-[#D97736]"
-        >
-          GitHub
-        </a>
+        <span aria-hidden="true" className="hidden sm:inline">
+          ·
+        </span>
+        <div className="flex items-center justify-center gap-x-2.5 sm:gap-x-3">
+          <a
+            href="https://jeroen-bolhuis.nl"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-[#5C534B] transition hover:text-[#D97736]"
+          >
+            jeroen-bolhuis.nl
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            href="https://github.com/JeroenBolhuis/become-hampter"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-[#5C534B] transition hover:text-[#D97736]"
+          >
+            GitHub
+          </a>
+        </div>
       </footer>
     </div>
   )
