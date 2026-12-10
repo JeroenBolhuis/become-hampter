@@ -3,7 +3,8 @@ import { Copy, Sparkles } from 'lucide-react'
 import { ByokPanel } from './components/ByokPanel'
 import { CopyPromptPanel } from './components/CopyPromptPanel'
 import { PhotoDropzone, type SelectedPhoto } from './components/PhotoDropzone'
-import { ResultCard } from './components/ResultCard'
+import { RecentTray } from './components/RecentTray'
+import { ResultCard, type GeneratedItem } from './components/ResultCard'
 import { StickerSlot } from './components/StickerSlot'
 import { HAMPTER_PROMPT, REFERENCE_IMAGE_URL } from './data/prompt'
 import { getRandomizedStickerSlots } from './data/stickers'
@@ -16,7 +17,6 @@ import {
   discoverImageModels,
   generateHampter,
   PROVIDERS,
-  type GenerateHampterResult,
   type ModelOption,
   type ProviderId,
 } from './lib/providers'
@@ -24,6 +24,7 @@ import {
 type Mode = 'byok' | 'copy'
 
 const STORAGE_PREFIX = 'tmh:key:'
+const MAX_RECENT = 8
 const LOADING_LINES = [
   'Puffing cheeks…',
   'Adding tiny paws…',
@@ -85,7 +86,8 @@ function App() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [loadingIdx, setLoadingIdx] = useState(0)
   const [generateError, setGenerateError] = useState<string | null>(null)
-  const [result, setResult] = useState<GenerateHampterResult | null>(null)
+  const [activeResult, setActiveResult] = useState<GeneratedItem | null>(null)
+  const [recentResults, setRecentResults] = useState<GeneratedItem[]>([])
 
   const abortRef = useRef<AbortController | null>(null)
 
@@ -164,7 +166,7 @@ function App() {
             return
           }
           setPhotoError(null)
-          setResult(null)
+          setActiveResult(null)
           setMode('byok')
           setPhoto({ file, previewUrl: URL.createObjectURL(file) })
           return
@@ -230,7 +232,17 @@ function App() {
         signal: controller.signal,
       })
 
-      setResult(generated)
+      const entry: GeneratedItem = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        imageDataUrl: generated.imageDataUrl,
+        originalDataUrl: preparedUser.dataUrl,
+        provider: generated.provider,
+        model: generated.model,
+        createdAt: Date.now(),
+      }
+
+      setActiveResult(entry)
+      setRecentResults((prev) => [entry, ...prev].slice(0, MAX_RECENT))
     } catch (err) {
       setGenerateError(
         err instanceof Error ? err.message : 'Something went wrong generating your hampter.',
@@ -246,14 +258,14 @@ function App() {
   }
 
   const handleReset = () => {
-    setResult(null)
+    setActiveResult(null)
     setPhoto(null)
     setGenerateError(null)
     setPhotoError(null)
   }
 
   return (
-    <div className="flex h-dvh w-screen flex-col overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 lg:overflow-hidden">
+    <div className="flex min-h-dvh w-screen flex-col overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5 lg:h-dvh lg:overflow-hidden">
       {/* Vertically Centered Single-Viewport Sticker Pack Stage */}
       <div className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center gap-6 py-2 lg:gap-10 xl:gap-14">
         {/* Left Sticker Pack Column */}
@@ -266,7 +278,7 @@ function App() {
           ))}
         </aside>
 
-        {/* Center Studio */}
+        {/* Center Studio — natural height, centered vertically */}
         <div className="flex w-full max-w-lg flex-col items-center">
           <div className="mb-4 text-center">
             <h1
@@ -282,122 +294,139 @@ function App() {
           </div>
 
           <main className="w-full rounded-[28px] border-2 border-white bg-white/95 p-4 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:p-5">
-            {result && photo ? (
-              <ResultCard
-                originalUrl={photo.previewUrl}
-                resultUrl={result.imageDataUrl}
-                provider={result.provider}
-                model={result.model}
-                isGenerating={isGenerating}
-                onRegenerate={handleGenerate}
-                onReset={handleReset}
-              />
-            ) : (
-              <div className="space-y-4">
-                {/* Mode Switcher */}
-                <div className="grid grid-cols-2 rounded-2xl bg-[#F4F0E9] p-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode('byok')
-                      setGenerateError(null)
-                    }}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
-                      mode === 'byok'
-                        ? 'bg-white text-[#1F1A16] shadow-xs'
-                        : 'text-[#6E655D] hover:text-[#1F1A16]'
-                    }`}
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-[#D97736]" />
-                    Generate with API key
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode('copy')
-                      setGenerateError(null)
-                    }}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
-                      mode === 'copy'
-                        ? 'bg-white text-[#1F1A16] shadow-xs'
-                        : 'text-[#6E655D] hover:text-[#1F1A16]'
-                    }`}
-                  >
-                    <Copy className="h-3.5 w-3.5 text-[#D97736]" />
-                    Copy prompt + ref
-                  </button>
-                </div>
-
-                {/* Equal-height grid overlay so switching tabs has zero height shift */}
-                <div className="grid grid-cols-1">
-                  {/* Tab 1: BYOK (Dropzone + API controls) */}
-                  <div
-                    aria-hidden={mode !== 'byok'}
-                    className={`col-start-1 row-start-1 space-y-4 ${
-                      mode === 'byok'
-                        ? 'visible'
-                        : 'pointer-events-none invisible select-none'
-                    }`}
-                  >
-                    <PhotoDropzone
-                      photo={photo}
-                      onSelect={(selected) => {
-                        setResult(null)
-                        setGenerateError(null)
-                        setPhoto(selected)
-                      }}
-                      onClear={() => {
-                        setPhoto(null)
-                        setResult(null)
-                        setGenerateError(null)
-                      }}
-                      error={photoError}
-                      onError={setPhotoError}
-                    />
-
-                    <ByokPanel
-                      provider={provider}
-                      onProviderChange={handleProviderChange}
-                      models={modelsByProvider[provider]}
-                      isDiscoveringModels={discoveringProvider === provider}
-                      model={model}
-                      onModelChange={setModel}
-                      customModel={customModel}
-                      onCustomModelChange={setCustomModel}
-                      apiKey={currentApiKey}
-                      onApiKeyChange={handleApiKeyChange}
-                      rememberKey={rememberKey}
-                      onRememberKeyChange={handleRememberKeyChange}
-                      onClearKey={handleClearKey}
-                      canGenerate={Boolean(photo && currentApiKey.trim() && resolvedModel)}
-                      isGenerating={isGenerating}
-                      loadingStatus={LOADING_LINES[loadingIdx]}
-                      onGenerate={handleGenerate}
-                      onCancel={handleCancel}
-                    />
-                  </div>
-
-                  {/* Tab 2: Copy prompt + ref (matches BYOK exact height) */}
-                  <div
-                    aria-hidden={mode !== 'copy'}
-                    className={`col-start-1 row-start-1 h-full overflow-hidden ${
-                      mode === 'copy'
-                        ? 'visible'
-                        : 'pointer-events-none invisible select-none'
-                    }`}
-                  >
-                    <CopyPromptPanel />
-                  </div>
-                </div>
-
-                {generateError && mode === 'byok' && (
-                  <div className="rounded-xl border border-[#F5D2CC] bg-[#FEF2F0] px-3.5 py-2.5 text-xs leading-relaxed text-[#A33829]">
-                    {generateError}
-                  </div>
-                )}
+            <div className="space-y-4">
+              {/* Mode Switcher */}
+              <div className="grid grid-cols-2 rounded-2xl bg-[#F4F0E9] p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('byok')
+                    setGenerateError(null)
+                  }}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                    mode === 'byok'
+                      ? 'bg-white text-[#1F1A16] shadow-xs'
+                      : 'text-[#6E655D] hover:text-[#1F1A16]'
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[#D97736]" />
+                  Generate with API key
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('copy')
+                    setGenerateError(null)
+                  }}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                    mode === 'copy'
+                      ? 'bg-white text-[#1F1A16] shadow-xs'
+                      : 'text-[#6E655D] hover:text-[#1F1A16]'
+                  }`}
+                >
+                  <Copy className="h-3.5 w-3.5 text-[#D97736]" />
+                  Copy prompt + ref
+                </button>
               </div>
-            )}
+
+              {/* Equal-height grid overlay: Copy Prompt matches Generate/Result exact height */}
+              <div className="grid grid-cols-1">
+                {/* Tab 1: Generate OR Result (Result replaces Generate in-place) */}
+                <div
+                  aria-hidden={mode !== 'byok'}
+                  className={`col-start-1 row-start-1 ${
+                    mode === 'byok'
+                      ? 'visible'
+                      : 'pointer-events-none invisible select-none'
+                  }`}
+                >
+                  {activeResult ? (
+                    <ResultCard
+                      key={activeResult.id}
+                      item={activeResult}
+                      canRegenerate={Boolean(photo && currentApiKey.trim() && resolvedModel)}
+                      isGenerating={isGenerating}
+                      onBack={() => setActiveResult(null)}
+                      onRegenerate={handleGenerate}
+                      onReset={handleReset}
+                    />
+                  ) : (
+                    <div className="space-y-4">
+                      <PhotoDropzone
+                        photo={photo}
+                        onSelect={(selected) => {
+                          setActiveResult(null)
+                          setGenerateError(null)
+                          setPhoto(selected)
+                        }}
+                        onClear={() => {
+                          setPhoto(null)
+                          setActiveResult(null)
+                          setGenerateError(null)
+                        }}
+                        error={photoError}
+                        onError={setPhotoError}
+                      />
+
+                      <ByokPanel
+                        provider={provider}
+                        onProviderChange={handleProviderChange}
+                        models={modelsByProvider[provider]}
+                        isDiscoveringModels={discoveringProvider === provider}
+                        model={model}
+                        onModelChange={setModel}
+                        customModel={customModel}
+                        onCustomModelChange={setCustomModel}
+                        apiKey={currentApiKey}
+                        onApiKeyChange={handleApiKeyChange}
+                        rememberKey={rememberKey}
+                        onRememberKeyChange={handleRememberKeyChange}
+                        onClearKey={handleClearKey}
+                        canGenerate={Boolean(photo && currentApiKey.trim() && resolvedModel)}
+                        isGenerating={isGenerating}
+                        loadingStatus={LOADING_LINES[loadingIdx]}
+                        onGenerate={handleGenerate}
+                        onCancel={handleCancel}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Tab 2: Copy prompt + ref (matches Tab 1 exact height) */}
+                <div
+                  aria-hidden={mode !== 'copy'}
+                  className={`col-start-1 row-start-1 h-full overflow-hidden ${
+                    mode === 'copy'
+                      ? 'visible'
+                      : 'pointer-events-none invisible select-none'
+                  }`}
+                >
+                  <CopyPromptPanel />
+                </div>
+              </div>
+
+              {generateError && mode === 'byok' && (
+                <div className="rounded-xl border border-[#F5D2CC] bg-[#FEF2F0] px-3.5 py-2.5 text-xs leading-relaxed text-[#A33829]">
+                  {generateError}
+                </div>
+              )}
+            </div>
           </main>
+
+          {/* Recently Generated Strip (shows under both Generate and Result views) */}
+          <RecentTray
+            items={recentResults}
+            activeId={mode === 'byok' ? (activeResult?.id ?? null) : null}
+            onSelect={(item) => {
+              setMode('byok')
+              setActiveResult(item)
+              setGenerateError(null)
+            }}
+            onClear={() => {
+              setRecentResults([])
+              setActiveResult(null)
+            }}
+          />
         </div>
 
         {/* Right Sticker Pack Column */}
@@ -412,7 +441,7 @@ function App() {
       </div>
 
       {/* Slim Single-Line Footer */}
-      <footer className="mx-auto flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[11px] text-[#8C8177]">
+      <footer className="mx-auto mt-3 flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[11px] text-[#8C8177] lg:mt-0">
         <span>Zero backend · Photos &amp; keys stay in your browser</span>
         <span aria-hidden="true">·</span>
         <a
