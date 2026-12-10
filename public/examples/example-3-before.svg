@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <rect width="600" height="600" fill="#ECE7F2"/>
+  <rect x="80" y="90" width="440" height="420" rx="36" fill="#F6F3FA"/>
+  <!-- Person in beanie -->
+  <path d="M180 600c14-110 48-158 120-158s106 48 120 158H180z" fill="#7D5E7E"/>
+  <circle cx="300" cy="292" r="78" fill="#ECC7A8"/>
+  <!-- Beanie -->
+  <path d="M216 270c6-64 38-98 84-98s78 34 84 98H216z" fill="#C95E4B"/>
+  <rect x="208" y="254" width="184" height="30" rx="14" fill="#B24A38"/>
+  <circle cx="272" cy="304" r="6" fill="#2A211B"/>
+  <circle cx="328" cy="304" r="6" fill="#2A211B"/>
+  <circle cx="300" cy="334" r="7" fill="#2A211B"/>
+</svg>

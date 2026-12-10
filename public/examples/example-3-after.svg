@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <rect width="600" height="600" fill="#F3EEFA"/>
+  <rect x="80" y="90" width="440" height="420" rx="36" fill="#FAF7FE"/>
+  <!-- Hoodie -->
+  <path d="M180 600c14-105 50-150 120-150s106 45 120 150H180z" fill="#7D5E7E" stroke="#2A211B" stroke-width="6"/>
+  <!-- Hampter ears peeking under beanie -->
+  <circle cx="196" cy="242" r="34" fill="#E69A5B" stroke="#2A211B" stroke-width="6"/>
+  <circle cx="404" cy="242" r="34" fill="#E69A5B" stroke="#2A211B" stroke-width="6"/>
+  <!-- Head -->
+  <ellipse cx="300" cy="330" rx="132" ry="112" fill="#F2B880" stroke="#2A211B" stroke-width="6"/>
+  <ellipse cx="300" cy="372" rx="78" ry="52" fill="#FFF7EE"/>
+  <!-- Beanie -->
+  <path d="M206 254c12-66 44-94 94-94s82 28 94 94H206z" fill="#C95E4B" stroke="#2A211B" stroke-width="6"/>
+  <rect x="196" y="236" width="208" height="34" rx="16" fill="#B24A38" stroke="#2A211B" stroke-width="6"/>
+  <!-- Huge staring eyes -->
+  <circle cx="250" cy="316" r="24" fill="#2A211B"/>
+  <circle cx="258" cy="308" r="8" fill="#FFFFFF"/>
+  <circle cx="242" cy="323" r="4" fill="#FFFFFF"/>
+  <circle cx="350" cy="316" r="24" fill="#2A211B"/>
+  <circle cx="358" cy="308" r="8" fill="#FFFFFF"/>
+  <circle cx="342" cy="323" r="4" fill="#FFFFFF"/>
+  <!-- Cheeks & tiny o-mouth -->
+  <ellipse cx="206" cy="350" rx="22" ry="13" fill="#F59B8C" opacity="0.72"/>
+  <ellipse cx="394" cy="350" rx="22" ry="13" fill="#F59B8C" opacity="0.72"/>
+  <ellipse cx="300" cy="346" rx="11" ry="7.5" fill="#E07B6F"/>
+  <circle cx="300" cy="370" r="10" fill="#2A211B"/>
+</svg>

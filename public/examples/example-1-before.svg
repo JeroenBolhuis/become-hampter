@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <rect width="600" height="600" fill="#ECE6DC"/>
+  <!-- Soft cafe background -->
+  <circle cx="480" cy="110" r="90" fill="#F7F2E8" opacity="0.7"/>
+  <rect x="0" y="420" width="600" height="180" fill="#DFD5C7"/>
+  <!-- Person silhouette in cozy sweater holding coffee -->
+  <path d="M175 600c12-112 52-165 125-165s113 53 125 165H175z" fill="#5D6B5E"/>
+  <circle cx="300" cy="280" r="82" fill="#E8C2A2"/>
+  <path d="M218 272c0-56 36-96 84-96s82 36 82 96c-22-26-50-34-84-34s-60 8-82 34z" fill="#3B2E26"/>
+  <circle cx="272" cy="285" r="6" fill="#2A211B"/>
+  <circle cx="328" cy="285" r="6" fill="#2A211B"/>
+  <path d="M286 314c8 10 20 10 28 0" stroke="#2A211B" stroke-width="5" stroke-linecap="round"/>
+  <!-- Coffee cup -->
+  <rect x="355" y="420" width="76" height="86" rx="14" fill="#FFFFFF" stroke="#C8BBAE" stroke-width="4"/>
+  <rect x="349" y="408" width="88" height="20" rx="8" fill="#D97736"/>
+  <rect x="355" y="450" width="76" height="26" fill="#E9D5C0"/>
+</svg>

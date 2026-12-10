@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <rect width="600" height="600" fill="#FFF3E6"/>
+  <circle cx="480" cy="110" r="90" fill="#FFE4C7" opacity="0.8"/>
+  <rect x="0" y="430" width="600" height="170" fill="#F5DFC8"/>
+  <!-- Sweater body -->
+  <path d="M180 600c14-105 50-150 120-150s106 45 120 150H180z" fill="#5D6B5E" stroke="#2A211B" stroke-width="6"/>
+  <!-- Hampter ears -->
+  <circle cx="204" cy="210" r="38" fill="#E69A5B" stroke="#2A211B" stroke-width="6"/>
+  <circle cx="204" cy="210" r="20" fill="#F8C8B4"/>
+  <circle cx="396" cy="210" r="38" fill="#E69A5B" stroke="#2A211B" stroke-width="6"/>
+  <circle cx="396" cy="210" r="20" fill="#F8C8B4"/>
+  <!-- Chubby hampter head -->
+  <ellipse cx="300" cy="316" rx="134" ry="116" fill="#F2B880" stroke="#2A211B" stroke-width="6"/>
+  <ellipse cx="300" cy="360" rx="80" ry="56" fill="#FFF7EE"/>
+  <!-- Rosy cheeks -->
+  <ellipse cx="212" cy="336" rx="24" ry="14" fill="#F59B8C" opacity="0.72"/>
+  <ellipse cx="388" cy="336" rx="24" ry="14" fill="#F59B8C" opacity="0.72"/>
+  <!-- Shiny eyes -->
+  <circle cx="252" cy="296" r="19" fill="#2A211B"/>
+  <circle cx="258" cy="289" r="6" fill="#FFFFFF"/>
+  <circle cx="348" cy="296" r="19" fill="#2A211B"/>
+  <circle cx="354" cy="289" r="6" fill="#FFFFFF"/>
+  <!-- Nose & w-mouth -->
+  <ellipse cx="300" cy="328" rx="12" ry="8" fill="#E07B6F"/>
+  <path d="M280 347c7 9 13 9 20 0 7 9 13 9 20 0" stroke="#2A211B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Tiny paws holding coffee -->
+  <rect x="352" y="420" width="76" height="86" rx="14" fill="#FFFFFF" stroke="#2A211B" stroke-width="5"/>
+  <rect x="346" y="408" width="88" height="20" rx="8" fill="#D97736" stroke="#2A211B" stroke-width="5"/>
+  <circle cx="348" cy="466" r="22" fill="#F8C8B4" stroke="#2A211B" stroke-width="5"/>
+</svg>
