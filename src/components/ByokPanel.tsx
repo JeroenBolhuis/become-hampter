@@ -24,8 +24,6 @@ interface ByokPanelProps {
   onModelChange: (model: string) => void
   apiKey: string
   onApiKeyChange: (key: string) => void
-  rememberKey: boolean
-  onRememberKeyChange: (remember: boolean) => void
   onClearKey: () => void
   canGenerate: boolean
   isGenerating: boolean
@@ -43,8 +41,6 @@ export function ByokPanel({
   onModelChange,
   apiKey,
   onApiKeyChange,
-  rememberKey,
-  onRememberKeyChange,
   onClearKey,
   canGenerate,
   isGenerating,
@@ -103,34 +99,8 @@ export function ByokPanel({
         </div>
       </div>
 
-      {/* Model + API key row */}
+      {/* API key + Model row (API key first since entering it discovers available models) */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <label
-              htmlFor="model-select"
-              className="text-xs font-medium text-[#6E655D]"
-            >
-              Model
-            </label>
-            {isDiscoveringModels && (
-              <span className="text-[11px] text-[#9A8F84]">Refreshing…</span>
-            )}
-          </div>
-          <select
-            id="model-select"
-            value={model}
-            onChange={(e) => onModelChange(e.target.value)}
-            className="w-full rounded-xl border border-[#E5DED4] bg-white px-3 py-2 text-xs font-medium text-[#1F1A16] outline-none transition duration-150 focus:border-[#BFB5A8] focus:ring-2 focus:ring-[#1F1A16]/5"
-          >
-            {models.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.estimatedCost ? `${m.label} (${m.estimatedCost})` : m.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
         <div>
           <div className="mb-1 flex items-center justify-between">
             <label
@@ -188,19 +158,32 @@ export function ByokPanel({
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Remember key checkbox */}
-      <div className="flex items-center justify-between text-xs text-[#7D736A]">
-        <label className="inline-flex cursor-pointer items-center gap-2 select-none transition-colors hover:text-[#4A423B]">
-          <input
-            type="checkbox"
-            checked={rememberKey}
-            onChange={(e) => onRememberKeyChange(e.target.checked)}
-            className="h-3.5 w-3.5 rounded accent-[#1F1A16]"
-          />
-          <span>Remember key in this browser</span>
-        </label>
+        <div>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <label
+              htmlFor="model-select"
+              className="text-xs font-medium text-[#6E655D]"
+            >
+              Model
+            </label>
+            {isDiscoveringModels && (
+              <span className="text-[11px] text-[#9A8F84]">Refreshing…</span>
+            )}
+          </div>
+          <select
+            id="model-select"
+            value={model}
+            onChange={(e) => onModelChange(e.target.value)}
+            className="w-full rounded-xl border border-[#E5DED4] bg-white px-3 py-2 text-xs font-medium text-[#1F1A16] outline-none transition duration-150 focus:border-[#BFB5A8] focus:ring-2 focus:ring-[#1F1A16]/5"
+          >
+            {models.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.estimatedCost ? `${m.label} (${m.estimatedCost})` : m.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Primary Generate CTA */}

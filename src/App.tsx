@@ -4,7 +4,7 @@ import { ByokPanel } from './components/ByokPanel'
 import { CopyPromptPanel } from './components/CopyPromptPanel'
 import { PhotoDropzone, type SelectedPhoto } from './components/PhotoDropzone'
 import { RecentTray } from './components/RecentTray'
-import { ResultCard, type GeneratedItem } from './components/ResultCard'
+import { ResultCard, type GeneratedItem, type SlideDir } from './components/ResultCard'
 import { StickerSlot } from './components/StickerSlot'
 import { HAMPTER_PROMPT, REFERENCE_IMAGE_URL } from './data/prompt'
 import type { ExampleTransform } from './data/examples'
@@ -24,6 +24,14 @@ import {
 } from './lib/providers'
 
 type Mode = 'byok' | 'copy'
+
+interface ResultViewState {
+  item: GeneratedItem
+  prevItem: GeneratedItem | null
+  slideDir: SlideDir | null
+  slideSeq: number
+  open: boolean
+}
 
 const STORAGE_PREFIX = 'tmh:key:'
 const RECENT_STORAGE_KEY = 'tmh:recent'
@@ -106,32 +114,37 @@ function App() {
     openai: readStoredKey('openai'),
     openrouter: readStoredKey('openrouter'),
   }))
-  const [rememberKey, setRememberKey] = useState<boolean>(() =>
-    Boolean(
-      readStoredKey('google') ||
-        readStoredKey('openai') ||
-        readStoredKey('openrouter'),
-    ),
-  )
 
   const [isGenerating, setIsGenerating] = useState(false)
   const [loadingIdx, setLoadingIdx] = useState(0)
   const [generateError, setGenerateError] = useState<string | null>(null)
-  const [resultView, setResultView] = useState<{
-    item: GeneratedItem
-    open: boolean
-  } | null>(null)
+  const [resultView, setResultView] = useState<ResultViewState | null>(null)
   const activeResult = resultView?.open ? resultView.item : null
   const [recentResults, setRecentResults] = useState<GeneratedItem[]>(() =>
     readStoredRecent(),
   )
 
-  const openResult = useCallback((item: GeneratedItem) => {
-    setResultView({ item, open: true })
-  }, [])
+  const openResult = useCallback(
+    (item: GeneratedItem, direction?: SlideDir) => {
+      setResultView((prev) => {
+        if (prev?.open && prev.item.id === item.id) return prev
+        const shouldSlide = Boolean(prev?.open && prev.item.id !== item.id)
+        return {
+          item,
+          prevItem: shouldSlide ? prev!.item : null,
+          slideDir: shouldSlide ? (direction ?? 'forward') : null,
+          slideSeq: (prev?.slideSeq ?? 0) + 1,
+          open: true,
+        }
+      })
+    },
+    [],
+  )
 
   const closeResult = useCallback(() => {
-    setResultView((prev) => (prev ? { ...prev, open: false } : null))
+    setResultView((prev) =>
+      prev ? { ...prev, prevItem: null, slideDir: null, open: false } : null,
+    )
   }, [])
 
   const abortRef = useRef<AbortController | null>(null)
@@ -236,16 +249,7 @@ function App() {
 
   const handleApiKeyChange = (value: string) => {
     setApiKeys((prev) => ({ ...prev, [provider]: value }))
-    if (rememberKey) {
-      writeStoredKey(provider, value)
-    }
-  }
-
-  const handleRememberKeyChange = (remember: boolean) => {
-    setRememberKey(remember)
-    ;(['google', 'openai', 'openrouter'] as ProviderId[]).forEach((p) => {
-      writeStoredKey(p, remember ? apiKeys[p] : '')
-    })
+    writeStoredKey(provider, value)
   }
 
   const handleClearKey = () => {
@@ -298,7 +302,7 @@ function App() {
         createdAt: Date.now(),
       }
 
-      openResult(entry)
+      openResult(entry, 'backward')
       setRecentResults((prev) => [entry, ...prev].slice(0, MAX_RECENT))
     } catch (err) {
       setGenerateError(
@@ -349,18 +353,21 @@ function App() {
             </p>
           </div>
 
-          <main className="w-full overflow-hidden rounded-[28px] border-2 border-white bg-white/95 p-4 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:p-5">
-            {/* Shared-height stage: Studio form sets exact height; ResultCard layers smoothly on top */}
-            <div className="relative">
-              <div
-                aria-hidden={Boolean(activeResult)}
-                inert={Boolean(activeResult)}
-                className={`space-y-4 transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  activeResult
-                    ? 'pointer-events-none scale-[0.96] opacity-0 blur-[2px]'
-                    : 'scale-100 opacity-100 blur-0'
-                }`}
-              >
+          {/* Shared-height Card Stage: Card A (Generate/Copy) and Card B (Results) throw in from left & out to right */}
+          <div className="relative z-20 w-full">
+            {/* Card A: Studio (Generate + Copy) — sets exact height */}
+            <main
+              aria-hidden={Boolean(activeResult)}
+              inert={Boolean(activeResult)}
+              className={`w-full rounded-[28px] border-2 border-white bg-white/95 p-4 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:p-5 ${
+                resultView
+                  ? resultView.open
+                    ? 'animate-card-throw-out pointer-events-none'
+                    : 'animate-card-throw-in'
+                  : ''
+              }`}
+            >
+              <div className="space-y-4">
                 {/* Mode Switcher */}
                 <div
                   role="tablist"
@@ -458,8 +465,6 @@ function App() {
                         onModelChange={setModel}
                         apiKey={currentApiKey}
                         onApiKeyChange={handleApiKeyChange}
-                        rememberKey={rememberKey}
-                        onRememberKeyChange={handleRememberKeyChange}
                         onClearKey={handleClearKey}
                         canGenerate={Boolean(photo && currentApiKey.trim() && model)}
                         isGenerating={isGenerating}
@@ -485,47 +490,68 @@ function App() {
                   </div>
                 </div>
               </div>
+            </main>
 
-              {resultView && (
-                <div
-                  aria-hidden={!resultView.open}
-                  inert={!resultView.open}
-                  className={`absolute inset-0 transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    resultView.open
-                      ? 'translate-y-0 scale-100 opacity-100'
-                      : 'pointer-events-none translate-y-2 scale-[1.03] opacity-0'
-                  }`}
-                >
-                  <ResultCard
-                    key={resultView.item.id}
-                    item={resultView.item}
-                    canRegenerate={Boolean(
-                      photo &&
-                        currentApiKey.trim() &&
-                        model &&
-                        !resultView.item.id.startsWith('example-'),
-                    )}
-                    isGenerating={isGenerating}
-                    onRegenerate={handleGenerate}
-                    onMakeAnother={handleMakeAnother}
-                  />
-                </div>
-              )}
-            </div>
-          </main>
+            {/* Card B: Results — exact same height as Card A; only the sticker slides between recent items */}
+            {resultView && (
+              <section
+                aria-label="Generated hampter result"
+                aria-hidden={!resultView.open}
+                inert={!resultView.open}
+                className={`absolute inset-0 w-full rounded-[28px] border-2 border-white bg-white/95 p-4 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:p-5 ${
+                  resultView.open
+                    ? 'animate-card-throw-in'
+                    : 'animate-card-throw-out pointer-events-none'
+                }`}
+              >
+                <ResultCard
+                  item={resultView.item}
+                  prevItem={resultView.prevItem}
+                  slideDir={resultView.slideDir}
+                  slideSeq={resultView.slideSeq}
+                  onSlideEnd={(finishedSeq) => {
+                    setResultView((curr) =>
+                      curr && curr.slideSeq === finishedSeq
+                        ? { ...curr, prevItem: null, slideDir: null }
+                        : curr,
+                    )
+                  }}
+                  canRegenerate={Boolean(
+                    photo &&
+                      currentApiKey.trim() &&
+                      model &&
+                      !resultView.item.id.startsWith('example-'),
+                  )}
+                  isGenerating={isGenerating}
+                  onRegenerate={handleGenerate}
+                  onMakeAnother={handleMakeAnother}
+                />
+              </section>
+            )}
+          </div>
 
           {/* Floating Stickers Tray (Recently generated or Examples from → to) */}
           <RecentTray
             items={recentResults}
             activeId={activeResult?.id ?? null}
             onSelectRecent={(item) => {
-              openResult(item)
+              const prevIdx = activeResult
+                ? recentResults.findIndex((r) => r.id === activeResult.id)
+                : -1
+              const nextIdx = recentResults.findIndex((r) => r.id === item.id)
+              const dir: SlideDir =
+                prevIdx !== -1 && nextIdx !== -1 && nextIdx < prevIdx
+                  ? 'backward'
+                  : 'forward'
+              openResult(item, dir)
               setGenerateError(null)
             }}
             onDeleteRecent={(id) => {
               setRecentResults((prev) => prev.filter((item) => item.id !== id))
               setResultView((curr) =>
-                curr?.item.id === id ? { ...curr, open: false } : curr,
+                curr?.item.id === id
+                  ? { ...curr, prevItem: null, slideDir: null, open: false }
+                  : curr,
               )
             }}
             onSelectExample={(ex: ExampleTransform) => {

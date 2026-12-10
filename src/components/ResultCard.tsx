@@ -17,35 +17,100 @@ export interface GeneratedItem {
   createdAt: number
 }
 
+export type SlideDir = 'forward' | 'backward'
+
 interface ResultCardProps {
   item: GeneratedItem
+  prevItem?: GeneratedItem | null
+  slideDir?: SlideDir | null
+  slideSeq?: number
+  onSlideEnd?: (seq: number) => void
   canRegenerate: boolean
   isGenerating: boolean
   onRegenerate: () => void
   onMakeAnother: () => void
 }
 
+function StickerFrame({
+  item,
+  showOriginal,
+}: {
+  item: GeneratedItem
+  showOriginal: boolean
+}) {
+  return (
+    <div className="aspect-square h-full max-h-full max-w-full overflow-hidden rounded-[24px] border-[5px] border-white bg-white shadow-[0_10px_28px_rgba(31,26,22,0.1)] ring-1 ring-[#E8E2D9]">
+      <div
+        className="flex h-full w-full gap-2 transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+        style={{
+          transform:
+            item.originalDataUrl && !showOriginal
+              ? 'translate3d(calc(-100% - 8px), 0, 0)'
+              : 'translate3d(0, 0, 0)',
+        }}
+      >
+        {item.originalDataUrl && (
+          <div className="h-full w-full shrink-0 overflow-hidden">
+            <img
+              src={item.originalDataUrl}
+              alt="Original uploaded photo"
+              draggable={false}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        )}
+        <div className="h-full w-full shrink-0 overflow-hidden">
+          <img
+            src={item.imageDataUrl}
+            alt="Generated hampter"
+            draggable={false}
+            className="h-full w-full object-contain"
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function ResultCard({
   item,
+  prevItem = null,
+  slideDir = null,
+  slideSeq = 0,
+  onSlideEnd,
   canRegenerate,
   isGenerating,
   onRegenerate,
   onMakeAnother,
 }: ResultCardProps) {
-  const [showOriginal, setShowOriginal] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const [stickerKb, setStickerKb] = useState<number | null>(null)
+  const [originalForId, setOriginalForId] = useState<string | null>(null)
+  const [copiedForId, setCopiedForId] = useState<string | null>(null)
+  const [stickerMeta, setStickerMeta] = useState<{
+    id: string
+    kb: number
+  } | null>(null)
   const [busy, setBusy] = useState<'png' | 'sticker' | null>(null)
-  const [note, setNote] = useState<string | null>(null)
+  const [noteState, setNoteState] = useState<{
+    id: string
+    text: string
+  } | null>(null)
+
+  const showOriginal = originalForId === item.id
+  const copied = copiedForId === item.id
+  const stickerKb = stickerMeta?.id === item.id ? stickerMeta.kb : null
+  const note = noteState?.id === item.id ? noteState.text : null
 
   const handleDownloadPng = async () => {
     setBusy('png')
-    setNote(null)
+    setNoteState(null)
     try {
       const blob = await dataUrlToBlob(item.imageDataUrl)
       downloadBlob(blob, 'turn-me-hampter.png')
     } catch {
-      setNote('Could not download PNG — try right-clicking the image to save.')
+      setNoteState({
+        id: item.id,
+        text: 'Could not download PNG — try right-clicking the image to save.',
+      })
     } finally {
       setBusy(null)
     }
@@ -53,73 +118,74 @@ export function ResultCard({
 
   const handleDownloadSticker = async () => {
     setBusy('sticker')
-    setNote(null)
+    setNoteState(null)
     try {
       const sticker = await createWhatsAppSticker(item.imageDataUrl)
-      setStickerKb(sticker.sizeKb)
+      setStickerMeta({ id: item.id, kb: sticker.sizeKb })
       downloadBlob(sticker.blob, 'hampter-sticker.webp')
       URL.revokeObjectURL(sticker.url)
     } catch {
-      setNote('Could not encode WhatsApp WebP sticker.')
+      setNoteState({
+        id: item.id,
+        text: 'Could not encode WhatsApp WebP sticker.',
+      })
     } finally {
       setBusy(null)
     }
   }
 
   const handleCopy = async () => {
-    setNote(null)
+    setNoteState(null)
     try {
       const ok = await copyImageToClipboard(item.imageDataUrl)
       if (!ok) {
-        setNote('Clipboard image copy is not supported in this browser.')
+        setNoteState({
+          id: item.id,
+          text: 'Clipboard image copy is not supported in this browser.',
+        })
         return
       }
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      setCopiedForId(item.id)
+      setTimeout(() => {
+        setCopiedForId((curr) => (curr === item.id ? null : curr))
+      }, 2000)
     } catch {
-      setNote('Could not copy image to clipboard.')
+      setNoteState({
+        id: item.id,
+        text: 'Could not copy image to clipboard.',
+      })
     }
   }
 
   return (
     <div className="flex h-full flex-col justify-between gap-3">
-      {/* Quiet top meta row + sliding Hampter / Original toggle */}
+      {/* Quiet top meta row + sliding Original / Hampter toggle */}
       <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
-        <span className="truncate text-xs font-medium text-[#857A70]">
+        <span
+          key={item.id}
+          className="animate-fade-in truncate text-xs font-medium text-[#857A70]"
+        >
           {PROVIDERS[item.provider].shortName} · {item.model}
         </span>
 
         {item.originalDataUrl && (
           <div
             role="tablist"
-            aria-label="Compare generated hampter and original photo"
+            aria-label="Compare original photo and generated hampter"
             className="relative grid shrink-0 grid-cols-2 rounded-full bg-[#F4F0E9] p-0.5"
           >
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-white shadow-[0_1px_2px_rgba(31,26,22,0.08)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
               style={{
-                transform: showOriginal ? 'translateX(100%)' : 'translateX(0%)',
+                transform: showOriginal ? 'translateX(0%)' : 'translateX(100%)',
               }}
             />
             <button
               type="button"
               role="tab"
-              aria-selected={!showOriginal}
-              onClick={() => setShowOriginal(false)}
-              className={`relative z-10 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200 ${
-                !showOriginal
-                  ? 'text-[#1F1A16]'
-                  : 'text-[#7D736A] hover:text-[#1F1A16]'
-              }`}
-            >
-              Hampter
-            </button>
-            <button
-              type="button"
-              role="tab"
               aria-selected={showOriginal}
-              onClick={() => setShowOriginal(true)}
+              onClick={() => setOriginalForId(item.id)}
               className={`relative z-10 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200 ${
                 showOriginal
                   ? 'text-[#1F1A16]'
@@ -128,41 +194,51 @@ export function ResultCard({
             >
               Original
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!showOriginal}
+              onClick={() => setOriginalForId(null)}
+              className={`relative z-10 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200 ${
+                !showOriginal
+                  ? 'text-[#1F1A16]'
+                  : 'text-[#7D736A] hover:text-[#1F1A16]'
+              }`}
+            >
+              Hampter
+            </button>
           </div>
         )}
       </div>
 
-      {/* Clean sticker showcase with horizontal slide transition — fills exact remaining card height */}
-      <div className="relative flex min-h-0 flex-1 items-center justify-center rounded-2xl border border-[#EFE9E0] bg-[#FAF8F4] p-3.5">
-        <div className="aspect-square h-full max-h-full max-w-full overflow-hidden rounded-[24px] border-[5px] border-white bg-white shadow-[0_10px_28px_rgba(31,26,22,0.1)] ring-1 ring-[#E8E2D9]">
+      {/* Sticker showcase — only the sticker slides horizontally when switching recent items */}
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-[#EFE9E0] bg-[#FAF8F4] p-3.5">
+        {prevItem && slideDir && (
           <div
-            className="flex h-full w-full transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
-            style={{
-              transform:
-                showOriginal && item.originalDataUrl
-                  ? 'translateX(-100%)'
-                  : 'translateX(0%)',
-            }}
+            key={`out-${slideSeq}-${prevItem.id}`}
+            aria-hidden="true"
+            onAnimationEnd={() => onSlideEnd?.(slideSeq)}
+            className={`pointer-events-none absolute inset-0 flex items-center justify-center p-3.5 ${
+              slideDir === 'forward'
+                ? 'animate-slide-out-left'
+                : 'animate-slide-out-right'
+            }`}
           >
-            <div className="h-full w-full shrink-0">
-              <img
-                src={item.imageDataUrl}
-                alt="Generated hampter"
-                draggable={false}
-                className="h-full w-full object-contain"
-              />
-            </div>
-            {item.originalDataUrl && (
-              <div className="h-full w-full shrink-0">
-                <img
-                  src={item.originalDataUrl}
-                  alt="Original uploaded photo"
-                  draggable={false}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            )}
+            <StickerFrame item={prevItem} showOriginal={false} />
           </div>
+        )}
+
+        <div
+          key={`in-${slideSeq}-${item.id}`}
+          className={`flex h-full w-full items-center justify-center ${
+            slideDir === 'forward'
+              ? 'animate-slide-in-right'
+              : slideDir === 'backward'
+                ? 'animate-slide-in-left'
+                : ''
+          }`}
+        >
+          <StickerFrame item={item} showOriginal={showOriginal} />
         </div>
 
         {note && (
