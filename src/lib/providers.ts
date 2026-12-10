@@ -5,7 +5,8 @@ export type ProviderId = 'google' | 'openai' | 'openrouter'
 export interface ModelOption {
   id: string
   label: string
-  hint?: string
+  estimatedCost: string
+  outputSpec: string
 }
 
 export interface ProviderConfig {
@@ -31,9 +32,24 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     keyUrlLabel: 'Get a Gemini API key',
     defaultModel: 'gemini-2.5-flash-image',
     models: [
-      { id: 'gemini-2.5-flash-image', label: 'Nano Banana (2.5 Flash Image)', hint: 'Fast & cheap' },
-      { id: 'gemini-3.1-flash-image-preview', label: 'Nano Banana 2 (3.1 Flash Preview)', hint: 'Sharp style transfer' },
-      { id: 'gemini-3-pro-image-preview', label: 'Nano Banana Pro (3 Pro Image)', hint: 'Highest detail' },
+      {
+        id: 'gemini-2.5-flash-image',
+        label: 'Nano Banana (2.5 Flash)',
+        estimatedCost: '~$0.039',
+        outputSpec: '1024px',
+      },
+      {
+        id: 'gemini-3.1-flash-image-preview',
+        label: 'Nano Banana 2 (3.1 Flash)',
+        estimatedCost: '~$0.045',
+        outputSpec: '512px',
+      },
+      {
+        id: 'gemini-3-pro-image-preview',
+        label: 'Nano Banana Pro',
+        estimatedCost: '~$0.134',
+        outputSpec: '1024px',
+      },
     ],
   },
   openai: {
@@ -44,11 +60,26 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     keyPlaceholder: 'sk-proj-...',
     keyUrl: 'https://platform.openai.com/api-keys',
     keyUrlLabel: 'Get an OpenAI API key',
-    defaultModel: 'gpt-image-1',
+    defaultModel: 'gpt-image-1-mini',
     models: [
-      { id: 'gpt-image-1', label: 'GPT Image 1', hint: 'Classic & expressive' },
-      { id: 'gpt-image-1-mini', label: 'GPT Image 1 Mini', hint: 'Faster & lighter' },
-      { id: 'gpt-image-1.5', label: 'GPT Image 1.5', hint: 'Latest edit fidelity' },
+      {
+        id: 'gpt-image-1-mini',
+        label: 'GPT Image 1 Mini',
+        estimatedCost: '~$0.005',
+        outputSpec: '1024px · low',
+      },
+      {
+        id: 'gpt-image-1.5',
+        label: 'GPT Image 1.5',
+        estimatedCost: '~$0.011',
+        outputSpec: '1024px · low',
+      },
+      {
+        id: 'gpt-image-1',
+        label: 'GPT Image 1',
+        estimatedCost: '~$0.013',
+        outputSpec: '1024px · low',
+      },
     ],
   },
   openrouter: {
@@ -61,8 +92,18 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     keyUrlLabel: 'Get an OpenRouter key',
     defaultModel: 'google/gemini-2.5-flash-image',
     models: [
-      { id: 'google/gemini-2.5-flash-image', label: 'Nano Banana via OpenRouter', hint: 'Google image model' },
-      { id: 'openai/gpt-5-image-mini', label: 'GPT Image Mini via OpenRouter', hint: 'OpenAI image model' },
+      {
+        id: 'google/gemini-2.5-flash-image',
+        label: 'Nano Banana',
+        estimatedCost: '~$0.039',
+        outputSpec: '1024px',
+      },
+      {
+        id: 'openai/gpt-5-image-mini',
+        label: 'GPT Image Mini',
+        estimatedCost: '~$0.015',
+        outputSpec: '1024px',
+      },
     ],
   },
 }
@@ -117,7 +158,7 @@ async function generateWithGoogle({
   const parts: Array<Record<string, unknown>> = [
     {
       text: referenceImage
-        ? `${prompt}\n\nImage 1 is the style reference sheet. Image 2 is the photo to transform into a hampter.`
+        ? `${prompt}\n\nImage 1 is the 3x3 hampter style reference grid. Image 2 is the photo to transform into a hampter.`
         : prompt,
     },
   ]
@@ -138,6 +179,11 @@ async function generateWithGoogle({
     },
   })
 
+  const imageConfig: Record<string, string> = { aspectRatio: '1:1' }
+  if (model.includes('3.1-flash-image')) {
+    imageConfig.imageSize = '512px'
+  }
+
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
   const response = await fetch(endpoint, {
     method: 'POST',
@@ -149,6 +195,7 @@ async function generateWithGoogle({
       contents: [{ parts }],
       generationConfig: {
         responseModalities: ['IMAGE', 'TEXT'],
+        imageConfig,
       },
     }),
     signal,
@@ -206,10 +253,11 @@ async function generateWithOpenAI({
   formData.append(
     'prompt',
     referenceImage
-      ? `${prompt}\n\nUse the first image as the photo to transform and the second image as the hampter art-style reference.`
+      ? `${prompt}\n\nUse the first image as the photo to transform and the second image as the 3x3 hampter style reference grid.`
       : prompt,
   )
   formData.append('size', '1024x1024')
+  formData.append('quality', 'low')
 
   const userExt = userImage.mimeType === 'image/jpeg' ? 'jpg' : 'png'
   formData.append('image[]', userImage.blob, `photo.${userExt}`)
@@ -266,7 +314,7 @@ async function generateWithOpenRouter({
     {
       type: 'text',
       text: referenceImage
-        ? `${prompt}\n\nThe first attached image is the style reference sheet. The second attached image is the photo to transform into a hampter.`
+        ? `${prompt}\n\nThe first attached image is the 3x3 hampter style reference grid. The second attached image is the photo to transform into a hampter.`
         : prompt,
     },
   ]

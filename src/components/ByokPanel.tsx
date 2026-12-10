@@ -50,6 +50,7 @@ export function ByokPanel({
   const [showKey, setShowKey] = useState(false)
   const config = PROVIDERS[provider]
   const isCustomModel = model === 'custom'
+  const selectedModelMeta = config.models.find((m) => m.id === model)
 
   return (
     <div className="space-y-3.5">
@@ -94,12 +95,19 @@ export function ByokPanel({
       {/* Model + API key row */}
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label
-            htmlFor="model-select"
-            className="mb-1 block text-xs font-semibold text-[#5C534B]"
-          >
-            Model
-          </label>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <label
+              htmlFor="model-select"
+              className="text-xs font-semibold text-[#5C534B]"
+            >
+              Model
+            </label>
+            {selectedModelMeta && (
+              <span className="truncate text-[11px] font-medium text-[#8C8177]">
+                {selectedModelMeta.estimatedCost}/img · {selectedModelMeta.outputSpec}
+              </span>
+            )}
+          </div>
           <select
             id="model-select"
             value={model}
@@ -108,7 +116,7 @@ export function ByokPanel({
           >
             {config.models.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.label}
+                {m.label} ({m.estimatedCost})
               </option>
             ))}
             <option value="custom">Custom model ID…</option>

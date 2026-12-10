@@ -72,7 +72,7 @@ function canvasToBlob(
 
 export async function prepareImageForApi(
   file: File,
-  maxDimension = 1536,
+  maxDimension = 512,
 ): Promise<PreparedImage> {
   const objectUrl = URL.createObjectURL(file)
   try {

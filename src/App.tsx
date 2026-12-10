@@ -159,8 +159,8 @@ function App() {
 
     try {
       const [preparedUser, preparedRef] = await Promise.all([
-        prepareImageForApi(photo.file),
-        urlToPngImage(REFERENCE_IMAGE_URL, 1280).catch(() => null),
+        prepareImageForApi(photo.file, 512),
+        urlToPngImage(REFERENCE_IMAGE_URL, 768).catch(() => null),
       ])
 
       const generated = await generateHampter({
