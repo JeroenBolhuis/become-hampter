@@ -8,11 +8,18 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react'
-import { PROVIDER_LIST, PROVIDERS, type ProviderId } from '../lib/providers'
+import {
+  PROVIDER_LIST,
+  PROVIDERS,
+  type ModelOption,
+  type ProviderId,
+} from '../lib/providers'
 
 interface ByokPanelProps {
   provider: ProviderId
   onProviderChange: (provider: ProviderId) => void
+  models: ModelOption[]
+  isDiscoveringModels: boolean
   model: string
   onModelChange: (model: string) => void
   customModel: string
@@ -32,6 +39,8 @@ interface ByokPanelProps {
 export function ByokPanel({
   provider,
   onProviderChange,
+  models,
+  isDiscoveringModels,
   model,
   onModelChange,
   customModel,
@@ -50,7 +59,7 @@ export function ByokPanel({
   const [showKey, setShowKey] = useState(false)
   const config = PROVIDERS[provider]
   const isCustomModel = model === 'custom'
-  const selectedModelMeta = config.models.find((m) => m.id === model)
+  const selectedModelMeta = models.find((m) => m.id === model)
 
   return (
     <div className="space-y-3.5">
@@ -102,11 +111,15 @@ export function ByokPanel({
             >
               Model
             </label>
-            {selectedModelMeta && (
-              <span className="truncate text-[11px] font-medium text-[#8C8177]">
-                {selectedModelMeta.estimatedCost}/img · {selectedModelMeta.outputSpec}
-              </span>
-            )}
+            <span className="truncate text-[11px] font-medium text-[#8C8177]">
+              {isDiscoveringModels
+                ? 'Refreshing…'
+                : selectedModelMeta
+                  ? [selectedModelMeta.estimatedCost && `${selectedModelMeta.estimatedCost}/img`, selectedModelMeta.outputSpec]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : ''}
+            </span>
           </div>
           <select
             id="model-select"
@@ -114,9 +127,9 @@ export function ByokPanel({
             onChange={(e) => onModelChange(e.target.value)}
             className="w-full rounded-xl border border-[#E5DED4] bg-white px-3 py-2 text-xs font-medium text-[#1F1A16] outline-none transition focus:border-[#D97736] focus:ring-2 focus:ring-[#D97736]/15"
           >
-            {config.models.map((m) => (
+            {models.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.label} ({m.estimatedCost})
+                {m.estimatedCost ? `${m.label} (${m.estimatedCost})` : m.label}
               </option>
             ))}
             <option value="custom">Custom model ID…</option>

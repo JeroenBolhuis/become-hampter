@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Copy, ShieldCheck, Sparkles } from 'lucide-react'
+import { Copy, Sparkles } from 'lucide-react'
 import { ByokPanel } from './components/ByokPanel'
 import { CopyPromptPanel } from './components/CopyPromptPanel'
 import { PhotoDropzone, type SelectedPhoto } from './components/PhotoDropzone'
@@ -13,9 +13,11 @@ import {
   validateImageFile,
 } from './lib/imageUtils'
 import {
+  discoverImageModels,
   generateHampter,
   PROVIDERS,
   type GenerateHampterResult,
+  type ModelOption,
   type ProviderId,
 } from './lib/providers'
 
@@ -58,6 +60,15 @@ function App() {
   const [provider, setProvider] = useState<ProviderId>('google')
   const [model, setModel] = useState<string>(PROVIDERS.google.defaultModel)
   const [customModel, setCustomModel] = useState<string>('')
+  const [modelsByProvider, setModelsByProvider] = useState<
+    Record<ProviderId, ModelOption[]>
+  >(() => ({
+    google: PROVIDERS.google.models,
+    openai: PROVIDERS.openai.models,
+    openrouter: PROVIDERS.openrouter.models,
+  }))
+  const [discoveringProvider, setDiscoveringProvider] = useState<ProviderId | null>(null)
+
   const [apiKeys, setApiKeys] = useState<Record<ProviderId, string>>(() => ({
     google: readStoredKey('google'),
     openai: readStoredKey('openai'),
@@ -77,6 +88,47 @@ function App() {
   const [result, setResult] = useState<GenerateHampterResult | null>(null)
 
   const abortRef = useRef<AbortController | null>(null)
+
+  // Auto-discover OpenRouter's full image-to-image model catalog on mount (public, no key needed)
+  useEffect(() => {
+    const controller = new AbortController()
+    discoverImageModels('openrouter', undefined, controller.signal)
+      .then((list) => {
+        setModelsByProvider((prev) => ({ ...prev, openrouter: list }))
+      })
+      .catch(() => {
+        // fallback to curated presets silently
+      })
+    return () => controller.abort()
+  }, [])
+
+  // Auto-discover Google / OpenAI image models when the user enters a key for the active provider
+  const activeKey = apiKeys[provider]
+  useEffect(() => {
+    if (provider === 'openrouter') return
+    const trimmed = activeKey.trim()
+    if (trimmed.length < 16) return
+
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      setDiscoveringProvider(provider)
+      discoverImageModels(provider, trimmed, controller.signal)
+        .then((list) => {
+          setModelsByProvider((prev) => ({ ...prev, [provider]: list }))
+        })
+        .catch(() => {
+          // keep presets on error
+        })
+        .finally(() => {
+          setDiscoveringProvider((curr) => (curr === provider ? null : curr))
+        })
+    }, 450)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [provider, activeKey])
 
   useEffect(() => {
     const currentUrl = photo?.previewUrl
@@ -197,49 +249,19 @@ function App() {
 
   return (
     <div className="flex h-dvh w-screen flex-col overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 lg:overflow-hidden">
-      {/* Slim Header */}
-      <header className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between">
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault()
-            handleReset()
-          }}
-          className="inline-flex items-center gap-2.5"
-        >
-          <span
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E8DED2] bg-[#FFF3E6] text-base font-bold text-[#D97736] shadow-xs"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            H
-          </span>
-          <span
-            className="text-base font-bold tracking-tight text-[#1F1A16] sm:text-lg"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            Turn Me Hampter
-          </span>
-        </a>
-
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E5DDD2] bg-white/90 px-3 py-1 text-xs font-medium text-[#6E655D] shadow-2xs">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#D97736]" />
-          <span>Nothing saved</span>
-        </div>
-      </header>
-
-      {/* Top-Aligned Single-Viewport Sticker Pack Stage */}
-      <div className="mx-auto flex w-full max-w-6xl flex-1 items-start justify-center gap-6 pt-5 pb-3 sm:pt-8 lg:gap-10 xl:gap-14">
+      {/* Vertically Centered Single-Viewport Sticker Pack Stage */}
+      <div className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center gap-6 py-2 lg:gap-10 xl:gap-14">
         {/* Left Sticker Pack Column */}
         <aside
           aria-label="Hampter sticker examples"
-          className="hidden shrink-0 flex-col items-center justify-center gap-6 pt-4 lg:flex"
+          className="hidden shrink-0 flex-col items-center justify-center gap-6 lg:flex"
         >
           {stickers.left.map((sticker) => (
             <StickerSlot key={sticker.id} sticker={sticker} />
           ))}
         </aside>
 
-        {/* Center Studio (top-aligned so it never shifts up/down) */}
+        {/* Center Studio */}
         <div className="flex w-full max-w-lg flex-col items-center">
           <div className="mb-4 text-center">
             <h1
@@ -331,6 +353,8 @@ function App() {
                     <ByokPanel
                       provider={provider}
                       onProviderChange={handleProviderChange}
+                      models={modelsByProvider[provider]}
+                      isDiscoveringModels={discoveringProvider === provider}
                       model={model}
                       onModelChange={setModel}
                       customModel={customModel}
@@ -374,7 +398,7 @@ function App() {
         {/* Right Sticker Pack Column */}
         <aside
           aria-label="Hampter sticker examples"
-          className="hidden shrink-0 flex-col items-center justify-center gap-6 pt-4 lg:flex"
+          className="hidden shrink-0 flex-col items-center justify-center gap-6 lg:flex"
         >
           {stickers.right.map((sticker) => (
             <StickerSlot key={sticker.id} sticker={sticker} />

@@ -5,8 +5,8 @@ export type ProviderId = 'google' | 'openai' | 'openrouter'
 export interface ModelOption {
   id: string
   label: string
-  estimatedCost: string
-  outputSpec: string
+  estimatedCost?: string
+  outputSpec?: string
 }
 
 export interface ProviderConfig {
@@ -80,6 +80,24 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         estimatedCost: '~$0.013',
         outputSpec: '1024px · low',
       },
+      {
+        id: 'gpt-image-2.5-flare',
+        label: 'GPT Image 2.5 Flare',
+        estimatedCost: '~$0.01',
+        outputSpec: '1024px · low',
+      },
+      {
+        id: 'gpt-image-2.6-flare',
+        label: 'GPT Image 2.6 Flare',
+        estimatedCost: '~$0.01',
+        outputSpec: '1024px · low',
+      },
+      {
+        id: 'gpt-image-2.6-sunburst',
+        label: 'GPT Image 2.6 Sunburst',
+        estimatedCost: '~$0.03',
+        outputSpec: '1024px · low',
+      },
     ],
   },
   openrouter: {
@@ -94,14 +112,38 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     models: [
       {
         id: 'google/gemini-2.5-flash-image',
-        label: 'Nano Banana',
+        label: 'Nano Banana (Gemini 2.5 Flash)',
         estimatedCost: '~$0.039',
         outputSpec: '1024px',
       },
       {
+        id: 'google/gemini-3.1-flash-image-preview',
+        label: 'Nano Banana 2 (Gemini 3.1 Flash)',
+        estimatedCost: '~$0.045',
+        outputSpec: '1024px',
+      },
+      {
         id: 'openai/gpt-5-image-mini',
-        label: 'GPT Image Mini',
+        label: 'GPT-5 Image Mini',
         estimatedCost: '~$0.015',
+        outputSpec: '1024px',
+      },
+      {
+        id: 'openai/gpt-5-image',
+        label: 'GPT-5 Image',
+        estimatedCost: '~$0.04',
+        outputSpec: '1024px',
+      },
+      {
+        id: 'black-forest-labs/flux.2-pro',
+        label: 'FLUX.2 Pro',
+        estimatedCost: '~$0.03',
+        outputSpec: '1024px',
+      },
+      {
+        id: 'bytedance-seed/seedream-4.5',
+        label: 'Seedream 4.5',
+        estimatedCost: '~$0.03',
         outputSpec: '1024px',
       },
     ],
@@ -113,6 +155,151 @@ export const PROVIDER_LIST: ProviderConfig[] = [
   PROVIDERS.openai,
   PROVIDERS.openrouter,
 ]
+
+function mergeModels(base: ModelOption[], discovered: ModelOption[]): ModelOption[] {
+  const map = new Map<string, ModelOption>()
+  for (const m of base) {
+    map.set(m.id, m)
+  }
+  for (const m of discovered) {
+    const existing = map.get(m.id)
+    if (existing) {
+      map.set(m.id, {
+        ...existing,
+        estimatedCost: m.estimatedCost ?? existing.estimatedCost,
+      })
+    } else {
+      map.set(m.id, m)
+    }
+  }
+  return Array.from(map.values())
+}
+
+function formatPriceEstimate(usd: number): string | undefined {
+  if (!Number.isFinite(usd) || usd <= 0) return undefined
+  if (usd < 0.001) return '<$0.001'
+  if (usd < 0.01) return `~$${usd.toFixed(3)}`
+  return `~$${usd.toFixed(3).replace(/0$/, '')}`
+}
+
+/**
+ * Discovers live image-to-image models for the given provider.
+ * - OpenRouter: public endpoint, no API key required.
+ * - Google & OpenAI: requires the user's API key.
+ */
+export async function discoverImageModels(
+  provider: ProviderId,
+  apiKey?: string,
+  signal?: AbortSignal,
+): Promise<ModelOption[]> {
+  const presets = PROVIDERS[provider].models
+
+  if (provider === 'openrouter') {
+    const res = await fetch('https://openrouter.ai/api/v1/models', { signal })
+    if (!res.ok) return presets
+    const json = (await res.json()) as {
+      data?: Array<{
+        id: string
+        name?: string
+        architecture?: {
+          input_modalities?: string[]
+          output_modalities?: string[]
+        }
+        pricing?: {
+          image?: string
+          completion?: string
+        }
+      }>
+    }
+
+    const discovered: ModelOption[] = []
+    for (const item of json.data ?? []) {
+      const inputs = item.architecture?.input_modalities ?? []
+      const outputs = item.architecture?.output_modalities ?? []
+      if (!inputs.includes('image') || !outputs.includes('image')) continue
+
+      const imagePrice = Number(item.pricing?.image)
+      const completionPrice = Number(item.pricing?.completion)
+      const est =
+        imagePrice > 0
+          ? formatPriceEstimate(imagePrice)
+          : completionPrice > 0
+            ? formatPriceEstimate(completionPrice * 1290)
+            : undefined
+
+      discovered.push({
+        id: item.id,
+        label: item.name ? item.name.replace(/^[^:]+:\s*/, '') : item.id,
+        estimatedCost: est,
+        outputSpec: 'img→img',
+      })
+    }
+
+    return discovered.length > 0 ? mergeModels(presets, discovered) : presets
+  }
+
+  const trimmedKey = apiKey?.trim()
+  if (!trimmedKey) return presets
+
+  if (provider === 'google') {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {
+      headers: { 'x-goog-api-key': trimmedKey },
+      signal,
+    })
+    if (!res.ok) return presets
+    const json = (await res.json()) as {
+      models?: Array<{
+        name: string
+        displayName?: string
+        supportedGenerationMethods?: string[]
+      }>
+    }
+
+    const discovered: ModelOption[] = []
+    for (const item of json.models ?? []) {
+      const id = item.name.replace(/^models\//, '')
+      const methods = item.supportedGenerationMethods ?? []
+      const looksLikeImageGen =
+        (id.includes('image') || id.includes('banana')) &&
+        !id.startsWith('imagen') &&
+        methods.includes('generateContent')
+      if (!looksLikeImageGen) continue
+
+      discovered.push({
+        id,
+        label: item.displayName || id,
+        outputSpec: id.includes('3.1-flash-image') ? '512px' : '1024px',
+      })
+    }
+
+    return discovered.length > 0 ? mergeModels(presets, discovered) : presets
+  }
+
+  if (provider === 'openai') {
+    const res = await fetch('https://api.openai.com/v1/models', {
+      headers: { Authorization: `Bearer ${trimmedKey}` },
+      signal,
+    })
+    if (!res.ok) return presets
+    const json = (await res.json()) as {
+      data?: Array<{ id: string }>
+    }
+
+    const discovered: ModelOption[] = []
+    for (const item of json.data ?? []) {
+      if (!item.id.startsWith('gpt-image')) continue
+      discovered.push({
+        id: item.id,
+        label: item.id,
+        outputSpec: '1024px · low',
+      })
+    }
+
+    return discovered.length > 0 ? mergeModels(presets, discovered) : presets
+  }
+
+  return presets
+}
 
 export interface GenerateHampterParams {
   provider: ProviderId
