@@ -1,22 +1,13 @@
-/**
- * Drop your real style reference sheet in `public/hampter-ref.png`
- * and set this to `'/hampter-ref.png'`.
- * Leave `null` until you upload it.
- */
-export const REFERENCE_IMAGE_URL: string | null = null
+export const REFERENCE_IMAGE_URL = '/hampter-ref.png'
 
-export const HAMPTER_PROMPT = `Transform the person/subject in the uploaded photo into an adorable, chubby, expressive "hampter" (hamster) character matching the exact illustration style, proportions, soft shading, and charm of the style reference image.
-
-Keep these details from the original photo:
-- The exact pose, framing, and facial expression
-- Clothing, accessories (glasses, hats, jewelry, held items), and color palette
-- The overall mood and simplified background vibe
+export const HAMPTER_PROMPT = `Transform the person/subject in the uploaded photo into a silly white blob "hampter" meme drawing matching the exact MS-Paint art style of the 3x3 style reference grid.
 
 Style rules:
-- Round chubby cheeks, tiny rounded ears, big glossy expressive eyes, and cute small paws
-- Clean, crisp sticker-friendly composition centered in a 1:1 square frame
-- No text, watermarks, or extra borders`
+- Crude, hand-drawn MS-Paint black pixel/aliased outlines on a pure white background
+- Pear-shaped chubby white blob hamster body with scribbled black eyes, soft airbrushed pink triangle nose, tiny mouth/teeth, and tiny stubby paws
+- Keep the subject's exact expression, pose, clothing, hat, accessories, or held props from the uploaded photo, drawn in the same funny low-fi MS-Paint meme style
+- Clean 1:1 square framing, no text, no borders, no grid lines`
 
-export const COPY_PROMPT_WITH_REF = `Use the style reference image as the visual art style, and transform the person/subject from my photo into an adorable, chubby, expressive "hampter" (hamster) character.
+export const COPY_PROMPT_WITH_REF = `Use the attached 3x3 hampter reference grid as the exact visual art style (crude MS-Paint black outlines, chubby white pear-shaped blob hamster, scribbled black eyes, soft pink nose, pure white background) and turn the person/subject from my photo into this hampter character.
 
-Keep the exact pose, expression, outfit, accessories, and overall vibe from my photo, framed cleanly as a 1:1 square illustration (great for a sticker) with no text or watermarks.`
+Keep my exact expression, pose, outfit, accessories, and props in the same funny low-fi MS-Paint style. Output a single 1:1 square image on a white background with no text or grid lines.`

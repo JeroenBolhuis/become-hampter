@@ -6,7 +6,7 @@ import { PhotoDropzone, type SelectedPhoto } from './components/PhotoDropzone'
 import { ResultCard } from './components/ResultCard'
 import { StickerSlot } from './components/StickerSlot'
 import { HAMPTER_PROMPT, REFERENCE_IMAGE_URL } from './data/prompt'
-import { STICKER_PACK } from './data/stickers'
+import { getRandomizedStickerSlots } from './data/stickers'
 import {
   prepareImageForApi,
   urlToPngImage,
@@ -25,7 +25,7 @@ const STORAGE_PREFIX = 'tmh:key:'
 const LOADING_LINES = [
   'Puffing cheeks…',
   'Adding tiny paws…',
-  'Rounding the ears…',
+  'Drawing MS-Paint lines…',
   'Almost hampter…',
 ]
 
@@ -49,10 +49,8 @@ function writeStoredKey(provider: ProviderId, value: string) {
   }
 }
 
-const LEFT_STICKERS = STICKER_PACK.filter((s) => s.side === 'left')
-const RIGHT_STICKERS = STICKER_PACK.filter((s) => s.side === 'right')
-
 function App() {
+  const [stickers] = useState(() => getRandomizedStickerSlots())
   const [mode, setMode] = useState<Mode>('byok')
   const [photo, setPhoto] = useState<SelectedPhoto | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
@@ -110,6 +108,7 @@ function App() {
           }
           setPhotoError(null)
           setResult(null)
+          setMode('byok')
           setPhoto({ file, previewUrl: URL.createObjectURL(file) })
           return
         }
@@ -161,9 +160,7 @@ function App() {
     try {
       const [preparedUser, preparedRef] = await Promise.all([
         prepareImageForApi(photo.file),
-        REFERENCE_IMAGE_URL
-          ? urlToPngImage(REFERENCE_IMAGE_URL, 1024).catch(() => null)
-          : Promise.resolve(null),
+        urlToPngImage(REFERENCE_IMAGE_URL, 1280).catch(() => null),
       ])
 
       const generated = await generateHampter({
@@ -230,19 +227,19 @@ function App() {
         </div>
       </header>
 
-      {/* Main Single-Viewport Sticker Pack Stage */}
-      <div className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center gap-6 py-3 lg:gap-10 xl:gap-14">
+      {/* Top-Aligned Single-Viewport Sticker Pack Stage */}
+      <div className="mx-auto flex w-full max-w-6xl flex-1 items-start justify-center gap-6 pt-5 pb-3 sm:pt-8 lg:gap-10 xl:gap-14">
         {/* Left Sticker Pack Column */}
         <aside
           aria-label="Hampter sticker examples"
-          className="hidden shrink-0 flex-col items-center justify-center gap-6 lg:flex"
+          className="hidden shrink-0 flex-col items-center justify-center gap-6 pt-4 lg:flex"
         >
-          {LEFT_STICKERS.map((sticker) => (
+          {stickers.left.map((sticker) => (
             <StickerSlot key={sticker.id} sticker={sticker} />
           ))}
         </aside>
 
-        {/* Center Studio */}
+        {/* Center Studio (top-aligned so it never shifts up/down) */}
         <div className="flex w-full max-w-lg flex-col items-center">
           <div className="mb-4 text-center">
             <h1
@@ -270,7 +267,7 @@ function App() {
               />
             ) : (
               <div className="space-y-4">
-                {/* 1. Mode Switcher (above drop photo) */}
+                {/* Mode Switcher */}
                 <div className="grid grid-cols-2 rounded-2xl bg-[#F4F0E9] p-1">
                   <button
                     type="button"
@@ -304,48 +301,67 @@ function App() {
                   </button>
                 </div>
 
-                {/* 2. Drop Photo Section */}
-                <PhotoDropzone
-                  photo={photo}
-                  onSelect={(selected) => {
-                    setResult(null)
-                    setGenerateError(null)
-                    setPhoto(selected)
-                  }}
-                  onClear={() => {
-                    setPhoto(null)
-                    setResult(null)
-                    setGenerateError(null)
-                  }}
-                  error={photoError}
-                  onError={setPhotoError}
-                />
+                {/* Equal-height grid overlay so switching tabs has zero height shift */}
+                <div className="grid grid-cols-1">
+                  {/* Tab 1: BYOK (Dropzone + API controls) */}
+                  <div
+                    aria-hidden={mode !== 'byok'}
+                    className={`col-start-1 row-start-1 space-y-4 ${
+                      mode === 'byok'
+                        ? 'visible'
+                        : 'pointer-events-none invisible select-none'
+                    }`}
+                  >
+                    <PhotoDropzone
+                      photo={photo}
+                      onSelect={(selected) => {
+                        setResult(null)
+                        setGenerateError(null)
+                        setPhoto(selected)
+                      }}
+                      onClear={() => {
+                        setPhoto(null)
+                        setResult(null)
+                        setGenerateError(null)
+                      }}
+                      error={photoError}
+                      onError={setPhotoError}
+                    />
 
-                {/* 3. Active Mode Panel */}
-                {mode === 'byok' ? (
-                  <ByokPanel
-                    provider={provider}
-                    onProviderChange={handleProviderChange}
-                    model={model}
-                    onModelChange={setModel}
-                    customModel={customModel}
-                    onCustomModelChange={setCustomModel}
-                    apiKey={currentApiKey}
-                    onApiKeyChange={handleApiKeyChange}
-                    rememberKey={rememberKey}
-                    onRememberKeyChange={handleRememberKeyChange}
-                    onClearKey={handleClearKey}
-                    canGenerate={Boolean(photo && currentApiKey.trim() && resolvedModel)}
-                    isGenerating={isGenerating}
-                    loadingStatus={LOADING_LINES[loadingIdx]}
-                    onGenerate={handleGenerate}
-                    onCancel={handleCancel}
-                  />
-                ) : (
-                  <CopyPromptPanel photo={photo} />
-                )}
+                    <ByokPanel
+                      provider={provider}
+                      onProviderChange={handleProviderChange}
+                      model={model}
+                      onModelChange={setModel}
+                      customModel={customModel}
+                      onCustomModelChange={setCustomModel}
+                      apiKey={currentApiKey}
+                      onApiKeyChange={handleApiKeyChange}
+                      rememberKey={rememberKey}
+                      onRememberKeyChange={handleRememberKeyChange}
+                      onClearKey={handleClearKey}
+                      canGenerate={Boolean(photo && currentApiKey.trim() && resolvedModel)}
+                      isGenerating={isGenerating}
+                      loadingStatus={LOADING_LINES[loadingIdx]}
+                      onGenerate={handleGenerate}
+                      onCancel={handleCancel}
+                    />
+                  </div>
 
-                {generateError && (
+                  {/* Tab 2: Copy prompt + ref (matches BYOK exact height) */}
+                  <div
+                    aria-hidden={mode !== 'copy'}
+                    className={`col-start-1 row-start-1 h-full overflow-hidden ${
+                      mode === 'copy'
+                        ? 'visible'
+                        : 'pointer-events-none invisible select-none'
+                    }`}
+                  >
+                    <CopyPromptPanel />
+                  </div>
+                </div>
+
+                {generateError && mode === 'byok' && (
                   <div className="rounded-xl border border-[#F5D2CC] bg-[#FEF2F0] px-3.5 py-2.5 text-xs leading-relaxed text-[#A33829]">
                     {generateError}
                   </div>
@@ -358,9 +374,9 @@ function App() {
         {/* Right Sticker Pack Column */}
         <aside
           aria-label="Hampter sticker examples"
-          className="hidden shrink-0 flex-col items-center justify-center gap-6 lg:flex"
+          className="hidden shrink-0 flex-col items-center justify-center gap-6 pt-4 lg:flex"
         >
-          {RIGHT_STICKERS.map((sticker) => (
+          {stickers.right.map((sticker) => (
             <StickerSlot key={sticker.id} sticker={sticker} />
           ))}
         </aside>
