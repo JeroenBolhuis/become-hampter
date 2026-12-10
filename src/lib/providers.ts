@@ -589,7 +589,7 @@ export async function generateHampter(
     throw new Error('Please paste your API key first.')
   }
   if (!params.model.trim()) {
-    throw new Error('Please choose or enter a model ID.')
+    throw new Error('Please choose a model.')
   }
 
   try {

@@ -21,6 +21,10 @@ export function RecentTray({
   onSelectExample,
 }: RecentTrayProps) {
   const [confirmDelete, setConfirmDelete] = useState<GeneratedItem | null>(null)
+  const [randomExample] = useState<ExampleTransform>(
+    () =>
+      EXAMPLE_TRANSFORMS[Math.floor(Math.random() * EXAMPLE_TRANSFORMS.length)],
+  )
 
   useEffect(() => {
     if (!confirmDelete) return
@@ -46,14 +50,14 @@ export function RecentTray({
               return (
                 <div
                   key={item.id}
-                  className="relative shrink-0 transition-transform duration-150 hover:z-10 hover:scale-105"
+                  className="relative shrink-0 transition-transform duration-200 ease-out hover:z-10 hover:scale-105"
                   style={{ transform: `rotate(${tilt}deg)` }}
                 >
                   <button
                     type="button"
                     onClick={() => onSelectRecent(item)}
                     title="View hampter"
-                    className={`block h-16 w-16 overflow-hidden rounded-[18px] border-[4px] border-white bg-white shadow-[0_6px_16px_rgba(31,26,22,0.1)] transition ${
+                    className={`block h-16 w-16 overflow-hidden rounded-[18px] border-[4px] border-white bg-white shadow-[0_6px_16px_rgba(31,26,22,0.1)] transition duration-200 active:scale-95 ${
                       isActive
                         ? 'ring-2 ring-[#D97736]'
                         : 'ring-1 ring-[#E2D9CE] hover:ring-[#D97736]/70'
@@ -75,7 +79,7 @@ export function RecentTray({
                     }}
                     aria-label="Remove hampter"
                     title="Remove"
-                    className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[#E2D9CE] bg-white text-[#7D736A] shadow-xs transition hover:border-[#F0C2BA] hover:bg-[#FEF2F0] hover:text-[#B84333]"
+                    className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[#E2D9CE] bg-white text-[#7D736A] shadow-xs transition duration-150 hover:scale-105 hover:border-[#F0C2BA] hover:bg-[#FEF2F0] hover:text-[#B84333] active:scale-95"
                   >
                     <X className="h-3 w-3 stroke-[2.5]" />
                   </button>
@@ -85,52 +89,41 @@ export function RecentTray({
           </div>
         </div>
       ) : (
-        <div>
-          <p className="mb-1 text-center text-[11px] font-semibold uppercase tracking-wider text-[#9A8F84]">
-            Examples · before → after
+        <div className="flex flex-col items-center">
+          <p className="mb-2 text-center text-[11px] font-medium uppercase tracking-wider text-[#9A8F84]">
+            Example
           </p>
 
-          <div className="flex items-center justify-start gap-4 overflow-x-auto px-2 py-2.5 sm:justify-center">
-            {EXAMPLE_TRANSFORMS.map((ex) => {
-              const isActive = ex.id === activeId
-              return (
-                <button
-                  key={ex.id}
-                  type="button"
-                  onClick={() => onSelectExample(ex)}
-                  title={`${ex.label} — click to preview`}
-                  className="group flex shrink-0 items-center gap-1.5 transition-transform duration-150 hover:scale-105"
-                >
-                  <span className="h-11 w-11 overflow-hidden rounded-xl border-[3px] border-white bg-white shadow-[0_4px_12px_rgba(31,26,22,0.08)] ring-1 ring-[#E2D9CE]">
-                    <img
-                      src={ex.beforeSrc}
-                      alt={`${ex.label} original`}
-                      draggable={false}
-                      className="h-full w-full object-cover"
-                    />
-                  </span>
+          <button
+            type="button"
+            onClick={() => onSelectExample(randomExample)}
+            title="Preview example"
+            className={`group inline-flex items-center gap-2.5 rounded-2xl border bg-white/85 p-2 shadow-[0_4px_14px_rgba(31,26,22,0.05)] backdrop-blur-xs transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(31,26,22,0.09)] active:scale-[0.98] ${
+              randomExample.id === activeId
+                ? 'border-[#D97736]/60 ring-1 ring-[#D97736]/30'
+                : 'border-[#EAE4DC] hover:border-[#D8CFC3]'
+            }`}
+          >
+            <span className="h-12 w-12 overflow-hidden rounded-xl bg-[#FAF8F4] ring-1 ring-[#E8E2D9]">
+              <img
+                src={randomExample.beforeSrc}
+                alt={`${randomExample.label} original`}
+                draggable={false}
+                className="h-full w-full object-cover"
+              />
+            </span>
 
-                  <ArrowRight className="h-3 w-3 shrink-0 text-[#B8AEA2] transition-colors group-hover:text-[#D97736]" />
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#B8AEA2] transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-[#6E655D]" />
 
-                  <span
-                    className={`h-15 w-15 overflow-hidden rounded-[18px] border-[4px] border-white bg-white shadow-[0_6px_16px_rgba(31,26,22,0.1)] transition ${
-                      isActive
-                        ? 'ring-2 ring-[#D97736]'
-                        : 'ring-1 ring-[#E2D9CE] group-hover:ring-[#D97736]/70'
-                    }`}
-                    style={{ transform: `rotate(${ex.rotation}deg)` }}
-                  >
-                    <img
-                      src={ex.afterSrc}
-                      alt={`${ex.label} hampter`}
-                      draggable={false}
-                      className="h-full w-full object-cover"
-                    />
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+            <span className="h-12 w-12 overflow-hidden rounded-xl bg-white ring-1 ring-[#E8E2D9]">
+              <img
+                src={randomExample.afterSrc}
+                alt={`${randomExample.label} hampter`}
+                draggable={false}
+                className="h-full w-full object-cover"
+              />
+            </span>
+          </button>
         </div>
       )}
 
@@ -141,11 +134,11 @@ export function RecentTray({
           aria-modal="true"
           aria-labelledby="delete-hampter-title"
           onClick={() => setConfirmDelete(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1A16]/35 p-4 backdrop-blur-[2px]"
+          className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-[#1F1A16]/35 p-4 backdrop-blur-[2px]"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xs rounded-3xl border-2 border-white bg-white p-5 text-center shadow-[0_20px_50px_rgba(31,26,22,0.2)] ring-1 ring-[#E8E2D9]"
+            className="animate-pop-in w-full max-w-xs rounded-3xl border-2 border-white bg-white p-5 text-center shadow-[0_20px_50px_rgba(31,26,22,0.2)] ring-1 ring-[#E8E2D9]"
           >
             <div className="mx-auto h-20 w-20 overflow-hidden rounded-2xl border-[4px] border-white bg-white shadow-md ring-1 ring-[#E8E2D9]">
               <img
@@ -169,7 +162,7 @@ export function RecentTray({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(null)}
-                className="rounded-xl border border-[#E5DED4] bg-white px-3 py-2 text-xs font-semibold text-[#4A423B] transition hover:bg-[#FAF8F4]"
+                className="rounded-xl border border-[#E5DED4] bg-white px-3 py-2 text-xs font-semibold text-[#4A423B] transition hover:bg-[#FAF8F4] active:scale-[0.98]"
               >
                 Cancel
               </button>
@@ -179,7 +172,7 @@ export function RecentTray({
                   onDeleteRecent(confirmDelete.id)
                   setConfirmDelete(null)
                 }}
-                className="rounded-xl bg-[#C94433] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#B03626]"
+                className="rounded-xl bg-[#C94433] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#B03626] active:scale-[0.98]"
               >
                 Remove
               </button>

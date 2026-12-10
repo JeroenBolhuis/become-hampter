@@ -92,7 +92,6 @@ function App() {
 
   const [provider, setProvider] = useState<ProviderId>('openai')
   const [model, setModel] = useState<string>(PROVIDERS.openai.defaultModel)
-  const [customModel, setCustomModel] = useState<string>('')
   const [modelsByProvider, setModelsByProvider] = useState<
     Record<ProviderId, ModelOption[]>
   >(() => ({
@@ -118,10 +117,22 @@ function App() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [loadingIdx, setLoadingIdx] = useState(0)
   const [generateError, setGenerateError] = useState<string | null>(null)
-  const [activeResult, setActiveResult] = useState<GeneratedItem | null>(null)
+  const [resultView, setResultView] = useState<{
+    item: GeneratedItem
+    open: boolean
+  } | null>(null)
+  const activeResult = resultView?.open ? resultView.item : null
   const [recentResults, setRecentResults] = useState<GeneratedItem[]>(() =>
     readStoredRecent(),
   )
+
+  const openResult = useCallback((item: GeneratedItem) => {
+    setResultView({ item, open: true })
+  }, [])
+
+  const closeResult = useCallback(() => {
+    setResultView((prev) => (prev ? { ...prev, open: false } : null))
+  }, [])
 
   const abortRef = useRef<AbortController | null>(null)
 
@@ -157,7 +168,6 @@ function App() {
         .then((list) => {
           setModelsByProvider((prev) => ({ ...prev, [provider]: list }))
           setModel((current) => {
-            if (current === 'custom') return current
             if (list.some((m) => m.id === current)) return current
             return list[0]?.id ?? current
           })
@@ -205,7 +215,7 @@ function App() {
             return
           }
           setPhotoError(null)
-          setActiveResult(null)
+          closeResult()
           setMode('byok')
           setPhoto({ file, previewUrl: URL.createObjectURL(file) })
           return
@@ -214,15 +224,13 @@ function App() {
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
-  }, [])
+  }, [closeResult])
 
   const currentApiKey = apiKeys[provider]
-  const resolvedModel = model === 'custom' ? customModel.trim() : model
 
   const handleProviderChange = (next: ProviderId) => {
     setProvider(next)
     setModel(modelsByProvider[next][0]?.id ?? PROVIDERS[next].defaultModel)
-    setCustomModel('')
     setGenerateError(null)
   }
 
@@ -264,7 +272,7 @@ function App() {
       const generated = await generateHampter({
         provider,
         apiKey: currentApiKey,
-        model: resolvedModel,
+        model,
         prompt: HAMPTER_PROMPT,
         userImage: preparedUser,
         referenceImage: preparedRef,
@@ -290,7 +298,7 @@ function App() {
         createdAt: Date.now(),
       }
 
-      setActiveResult(entry)
+      openResult(entry)
       setRecentResults((prev) => [entry, ...prev].slice(0, MAX_RECENT))
     } catch (err) {
       setGenerateError(
@@ -299,7 +307,7 @@ function App() {
     } finally {
       setIsGenerating(false)
     }
-  }, [photo, provider, currentApiKey, resolvedModel])
+  }, [photo, provider, currentApiKey, model, openResult])
 
   const handleCancel = () => {
     abortRef.current?.abort()
@@ -307,7 +315,7 @@ function App() {
   }
 
   const handleMakeAnother = () => {
-    setActiveResult(null)
+    closeResult()
     setGenerateError(null)
     setPhotoError(null)
   }
@@ -341,120 +349,169 @@ function App() {
             </p>
           </div>
 
-          <main className="w-full rounded-[28px] border-2 border-white bg-white/95 p-4 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:p-5">
-            {activeResult ? (
-              /* Result Card replaces the entire Generate + Copy card with its own clean height */
-              <ResultCard
-                key={activeResult.id}
-                item={activeResult}
-                canRegenerate={Boolean(
-                  photo &&
-                    currentApiKey.trim() &&
-                    resolvedModel &&
-                    !activeResult.id.startsWith('example-'),
-                )}
-                isGenerating={isGenerating}
-                onRegenerate={handleGenerate}
-                onMakeAnother={handleMakeAnother}
-              />
-            ) : (
-              <div className="space-y-4">
+          <main className="w-full overflow-hidden rounded-[28px] border-2 border-white bg-white/95 p-4 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:p-5">
+            {/* Shared-height stage: Studio form sets exact height; ResultCard layers smoothly on top */}
+            <div className="relative">
+              <div
+                aria-hidden={Boolean(activeResult)}
+                inert={Boolean(activeResult)}
+                className={`space-y-4 transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  activeResult
+                    ? 'pointer-events-none scale-[0.96] opacity-0 blur-[2px]'
+                    : 'scale-100 opacity-100 blur-0'
+                }`}
+              >
                 {/* Mode Switcher */}
-                <div className="grid grid-cols-2 rounded-2xl bg-[#F4F0E9] p-1">
+                <div
+                  role="tablist"
+                  aria-label="Generation mode"
+                  className="relative grid grid-cols-2 rounded-2xl bg-[#F4F0E9] p-1"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-xl bg-white shadow-[0_1px_3px_rgba(31,26,22,0.08)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style={{
+                      transform:
+                        mode === 'byok' ? 'translateX(0%)' : 'translateX(100%)',
+                    }}
+                  />
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={mode === 'byok'}
                     onClick={() => {
                       setMode('byok')
                       setGenerateError(null)
                     }}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                    className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors duration-200 ${
                       mode === 'byok'
-                        ? 'bg-white text-[#1F1A16] shadow-xs'
+                        ? 'text-[#1F1A16]'
                         : 'text-[#6E655D] hover:text-[#1F1A16]'
                     }`}
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-[#D97736]" />
+                    <Sparkles
+                      className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                        mode === 'byok' ? 'text-[#D97736]' : 'text-[#9A8F84]'
+                      }`}
+                    />
                     Generate with API key
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={mode === 'copy'}
                     onClick={() => {
                       setMode('copy')
                       setGenerateError(null)
                     }}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                    className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors duration-200 ${
                       mode === 'copy'
-                        ? 'bg-white text-[#1F1A16] shadow-xs'
+                        ? 'text-[#1F1A16]'
                         : 'text-[#6E655D] hover:text-[#1F1A16]'
                     }`}
                   >
-                    <Copy className="h-3.5 w-3.5 text-[#D97736]" />
+                    <Copy
+                      className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                        mode === 'copy' ? 'text-[#D97736]' : 'text-[#9A8F84]'
+                      }`}
+                    />
                     Copy prompt + ref
                   </button>
                 </div>
 
-                {/* Relative wrapper: ONLY Generate tab sets height; Copy tab shrinks to match via absolute inset-0 */}
-                <div className="relative">
+                {/* Side-by-side sliding panels: Generate sets height, Copy slides in from the right */}
+                <div className="-mx-1 overflow-hidden">
                   <div
-                    aria-hidden={mode !== 'byok'}
-                    className={`space-y-3.5 ${
-                      mode === 'byok'
-                        ? 'visible'
-                        : 'pointer-events-none invisible select-none'
-                    }`}
+                    className="relative transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+                    style={{
+                      transform:
+                        mode === 'byok' ? 'translateX(0%)' : 'translateX(-100%)',
+                    }}
                   >
-                    <PhotoDropzone
-                      photo={photo}
-                      onSelect={(selected) => {
-                        setActiveResult(null)
-                        setGenerateError(null)
-                        setPhoto(selected)
-                      }}
-                      onClear={() => {
-                        setPhoto(null)
-                        setActiveResult(null)
-                        setGenerateError(null)
-                      }}
-                      error={photoError}
-                      onError={setPhotoError}
-                    />
+                    <div
+                      aria-hidden={mode !== 'byok'}
+                      inert={mode !== 'byok'}
+                      className="w-full space-y-3.5 px-1 py-0.5"
+                    >
+                      <PhotoDropzone
+                        photo={photo}
+                        onSelect={(selected) => {
+                          closeResult()
+                          setGenerateError(null)
+                          setPhoto(selected)
+                        }}
+                        onClear={() => {
+                          setPhoto(null)
+                          closeResult()
+                          setGenerateError(null)
+                        }}
+                        error={photoError}
+                        onError={setPhotoError}
+                      />
 
-                    <ByokPanel
-                      provider={provider}
-                      onProviderChange={handleProviderChange}
-                      models={modelsByProvider[provider]}
-                      isDiscoveringModels={discoveringProvider === provider}
-                      model={model}
-                      onModelChange={setModel}
-                      customModel={customModel}
-                      onCustomModelChange={setCustomModel}
-                      apiKey={currentApiKey}
-                      onApiKeyChange={handleApiKeyChange}
-                      rememberKey={rememberKey}
-                      onRememberKeyChange={handleRememberKeyChange}
-                      onClearKey={handleClearKey}
-                      canGenerate={Boolean(photo && currentApiKey.trim() && resolvedModel)}
-                      isGenerating={isGenerating}
-                      loadingStatus={LOADING_LINES[loadingIdx]}
-                      onGenerate={handleGenerate}
-                      onCancel={handleCancel}
-                    />
-                  </div>
+                      <ByokPanel
+                        provider={provider}
+                        onProviderChange={handleProviderChange}
+                        models={modelsByProvider[provider]}
+                        isDiscoveringModels={discoveringProvider === provider}
+                        model={model}
+                        onModelChange={setModel}
+                        apiKey={currentApiKey}
+                        onApiKeyChange={handleApiKeyChange}
+                        rememberKey={rememberKey}
+                        onRememberKeyChange={handleRememberKeyChange}
+                        onClearKey={handleClearKey}
+                        canGenerate={Boolean(photo && currentApiKey.trim() && model)}
+                        isGenerating={isGenerating}
+                        loadingStatus={LOADING_LINES[loadingIdx]}
+                        onGenerate={handleGenerate}
+                        onCancel={handleCancel}
+                      />
 
-                  {mode === 'copy' && (
-                    <div className="absolute inset-0 overflow-hidden">
+                      {generateError && (
+                        <div className="animate-fade-in rounded-xl border border-[#F5D2CC] bg-[#FEF2F0] px-3.5 py-2.5 text-xs leading-relaxed text-[#A33829]">
+                          {generateError}
+                        </div>
+                      )}
+                    </div>
+
+                    <div
+                      aria-hidden={mode !== 'copy'}
+                      inert={mode !== 'copy'}
+                      className="absolute inset-y-0 left-full w-full px-1 py-0.5"
+                    >
                       <CopyPromptPanel />
                     </div>
-                  )}
-                </div>
-
-                {generateError && mode === 'byok' && (
-                  <div className="rounded-xl border border-[#F5D2CC] bg-[#FEF2F0] px-3.5 py-2.5 text-xs leading-relaxed text-[#A33829]">
-                    {generateError}
                   </div>
-                )}
+                </div>
               </div>
-            )}
+
+              {resultView && (
+                <div
+                  aria-hidden={!resultView.open}
+                  inert={!resultView.open}
+                  className={`absolute inset-0 transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    resultView.open
+                      ? 'translate-y-0 scale-100 opacity-100'
+                      : 'pointer-events-none translate-y-2 scale-[1.03] opacity-0'
+                  }`}
+                >
+                  <ResultCard
+                    key={resultView.item.id}
+                    item={resultView.item}
+                    canRegenerate={Boolean(
+                      photo &&
+                        currentApiKey.trim() &&
+                        model &&
+                        !resultView.item.id.startsWith('example-'),
+                    )}
+                    isGenerating={isGenerating}
+                    onRegenerate={handleGenerate}
+                    onMakeAnother={handleMakeAnother}
+                  />
+                </div>
+              )}
+            </div>
           </main>
 
           {/* Floating Stickers Tray (Recently generated or Examples from → to) */}
@@ -462,15 +519,17 @@ function App() {
             items={recentResults}
             activeId={activeResult?.id ?? null}
             onSelectRecent={(item) => {
-              setActiveResult(item)
+              openResult(item)
               setGenerateError(null)
             }}
             onDeleteRecent={(id) => {
               setRecentResults((prev) => prev.filter((item) => item.id !== id))
-              setActiveResult((curr) => (curr?.id === id ? null : curr))
+              setResultView((curr) =>
+                curr?.item.id === id ? { ...curr, open: false } : curr,
+              )
             }}
             onSelectExample={(ex: ExampleTransform) => {
-              setActiveResult({
+              openResult({
                 id: ex.id,
                 imageDataUrl: ex.afterSrc,
                 originalDataUrl: ex.beforeSrc,

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Check, ImagePlus, Replace, Trash2 } from 'lucide-react'
+import { ImagePlus, X } from 'lucide-react'
 import { validateImageFile } from '../lib/imageUtils'
 
 export interface SelectedPhoto {
@@ -13,17 +13,6 @@ interface PhotoDropzoneProps {
   onClear: () => void
   error: string | null
   onError: (msg: string | null) => void
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-function formatFileExt(file: File): string {
-  if (file.type === 'image/png') return 'PNG'
-  if (file.type === 'image/webp') return 'WebP'
-  return 'JPG'
 }
 
 export function PhotoDropzone({
@@ -73,62 +62,35 @@ export function PhotoDropzone({
             setIsDragging(false)
             handleFile(e.dataTransfer.files?.[0])
           }}
-          className={`flex h-[136px] items-center gap-4 rounded-2xl border-2 p-3 transition-all duration-150 ${
+          className={`flex h-[88px] items-center justify-center rounded-2xl border transition-all duration-200 ${
             isDragging
-              ? 'border-dashed border-[#D97736] bg-[#FFF4EA]'
-              : 'border-solid border-[#E8E2D9] bg-[#FAF8F4]/85'
+              ? 'border-dashed border-[#D97736] bg-[#FFF4EA]/70'
+              : 'border-[#EAE4DC] bg-[#FAF8F4]/70'
           }`}
         >
-          {/* Generous framed thumbnail */}
-          <div className="relative h-[108px] w-[108px] shrink-0">
-            <img
-              src={photo.previewUrl}
-              alt="Your uploaded photo"
-              className="h-full w-full rounded-xl border-2 border-white bg-white object-cover shadow-[0_3px_10px_rgba(31,26,22,0.08)] ring-1 ring-[#E8E2D9]"
-            />
-            <span className="absolute -right-1.5 -bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#D97736] text-white shadow-xs ring-2 ring-white">
-              <Check className="h-3 w-3 stroke-[2.75]" />
-            </span>
-          </div>
-
-          {/* Info + actions */}
-          <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-0.5">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="rounded-md bg-[#EFE9E0] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#6E655D]">
-                  {formatFileExt(photo.file)}
-                </span>
-                <span className="text-[11px] font-medium text-[#857A70]">
-                  {formatFileSize(photo.file.size)}
-                </span>
-              </div>
-              <p className="mt-1.5 truncate text-sm font-semibold text-[#1F1A16]">
-                {photo.file.name}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#8C8177]">
-                Drop another photo anytime to swap
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D9CE] bg-white px-3 py-1.5 text-xs font-semibold text-[#3B332C] shadow-2xs transition hover:border-[#D97736] hover:text-[#D97736]"
-              >
-                <Replace className="h-3.5 w-3.5" />
-                Swap photo
-              </button>
-              <button
-                type="button"
-                onClick={onClear}
-                aria-label="Remove photo"
-                className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#8C8177] transition hover:bg-[#FEF2F0] hover:text-[#B84333]"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Remove
-              </button>
-            </div>
+          <div className="animate-pop-in relative h-[68px] w-[68px]">
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              title="Change photo"
+              aria-label="Change photo"
+              className="group block h-full w-full overflow-hidden rounded-xl border-2 border-white bg-white shadow-[0_3px_10px_rgba(31,26,22,0.08)] ring-1 ring-[#E8E2D9] transition duration-200 hover:scale-[1.03] hover:ring-[#C8BEB2] active:scale-[0.98]"
+            >
+              <img
+                src={photo.previewUrl}
+                alt="Your uploaded photo"
+                className="h-full w-full object-cover transition duration-200 group-hover:opacity-90"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={onClear}
+              aria-label="Remove photo"
+              title="Remove photo"
+              className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[#E2D9CE] bg-white text-[#6E655D] shadow-xs transition duration-150 hover:scale-105 hover:border-[#F0C2BA] hover:bg-[#FEF2F0] hover:text-[#B84333] active:scale-95"
+            >
+              <X className="h-3 w-3 stroke-[2.5]" />
+            </button>
           </div>
         </div>
       ) : (
@@ -145,26 +107,23 @@ export function PhotoDropzone({
             setIsDragging(false)
             handleFile(e.dataTransfer.files?.[0])
           }}
-          className={`group flex h-[136px] w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 text-center transition-all duration-150 ${
+          className={`group flex h-[88px] w-full items-center justify-center gap-3 rounded-2xl border border-dashed px-4 text-center transition-all duration-200 active:scale-[0.995] ${
             isDragging
-              ? 'border-[#D97736] bg-[#FFF4EA]'
-              : 'border-[#DFD7CC] bg-[#FAF8F4]/60 hover:border-[#D97736]/70 hover:bg-[#FFF9F2]'
+              ? 'border-[#D97736] bg-[#FFF4EA]/70'
+              : 'border-[#DDD5CA] bg-[#FAF8F4]/60 hover:border-[#BFB5A8] hover:bg-[#FAF7F2]'
           }`}
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FFF3E6] text-[#D97736] transition-transform duration-150 group-hover:scale-105">
-            <ImagePlus className="h-5 w-5" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F3EFE8] text-[#6E655D] transition-all duration-200 group-hover:scale-105 group-hover:bg-[#FFF3E6] group-hover:text-[#D97736]">
+            <ImagePlus className="h-4 w-4" />
           </div>
-          <p className="mt-2.5 text-sm font-semibold text-[#1F1A16]">
-            Drop your photo here, or <span className="text-[#D97736]">browse</span>
-          </p>
-          <p className="mt-0.5 text-xs text-[#857A70]">
-            PNG, JPG, or WebP · Paste with Ctrl+V
-          </p>
+          <span className="text-sm font-medium text-[#4A423B] transition-colors group-hover:text-[#1F1A16]">
+            Drop photo or browse
+          </span>
         </button>
       )}
 
       {error && (
-        <p className="mt-2 rounded-xl bg-[#FEF2F0] px-3 py-1.5 text-xs font-medium text-[#B84333]">
+        <p className="animate-fade-in mt-2 rounded-xl bg-[#FEF2F0] px-3 py-1.5 text-xs font-medium text-[#B84333]">
           {error}
         </p>
       )}

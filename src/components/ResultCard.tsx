@@ -38,9 +38,6 @@ export function ResultCard({
   const [busy, setBusy] = useState<'png' | 'sticker' | null>(null)
   const [note, setNote] = useState<string | null>(null)
 
-  const displaySrc =
-    showOriginal && item.originalDataUrl ? item.originalDataUrl : item.imageDataUrl
-
   const handleDownloadPng = async () => {
     setBusy('png')
     setNote(null)
@@ -85,41 +82,98 @@ export function ResultCard({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Quiet top meta row */}
-      <div className="flex items-center justify-between gap-2 px-0.5">
+    <div className="flex h-full flex-col justify-between gap-3">
+      {/* Quiet top meta row + sliding Hampter / Original toggle */}
+      <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
         <span className="truncate text-xs font-medium text-[#857A70]">
           {PROVIDERS[item.provider].shortName} · {item.model}
         </span>
 
         {item.originalDataUrl && (
-          <button
-            type="button"
-            onClick={() => setShowOriginal((v) => !v)}
-            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-              showOriginal
-                ? 'bg-[#1F1A16] text-white'
-                : 'bg-[#F4F0E9] text-[#5C534B] hover:text-[#1F1A16]'
-            }`}
+          <div
+            role="tablist"
+            aria-label="Compare generated hampter and original photo"
+            className="relative grid shrink-0 grid-cols-2 rounded-full bg-[#F4F0E9] p-0.5"
           >
-            {showOriginal ? 'Viewing original' : 'Compare original'}
-          </button>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-white shadow-[0_1px_2px_rgba(31,26,22,0.08)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                transform: showOriginal ? 'translateX(100%)' : 'translateX(0%)',
+              }}
+            />
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!showOriginal}
+              onClick={() => setShowOriginal(false)}
+              className={`relative z-10 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200 ${
+                !showOriginal
+                  ? 'text-[#1F1A16]'
+                  : 'text-[#7D736A] hover:text-[#1F1A16]'
+              }`}
+            >
+              Hampter
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={showOriginal}
+              onClick={() => setShowOriginal(true)}
+              className={`relative z-10 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200 ${
+                showOriginal
+                  ? 'text-[#1F1A16]'
+                  : 'text-[#7D736A] hover:text-[#1F1A16]'
+              }`}
+            >
+              Original
+            </button>
+          </div>
         )}
       </div>
 
-      {/* Clean sticker showcase */}
-      <div className="flex items-center justify-center rounded-2xl border border-[#EFE9E0] bg-[#FAF8F4] p-5">
-        <div className="aspect-square w-full max-w-[280px] overflow-hidden rounded-[28px] border-[6px] border-white bg-white shadow-[0_12px_32px_rgba(31,26,22,0.1)] ring-1 ring-[#E8E2D9]">
-          <img
-            src={displaySrc}
-            alt={showOriginal ? 'Original uploaded photo' : 'Generated hampter'}
-            className="h-full w-full object-contain"
-          />
+      {/* Clean sticker showcase with horizontal slide transition — fills exact remaining card height */}
+      <div className="relative flex min-h-0 flex-1 items-center justify-center rounded-2xl border border-[#EFE9E0] bg-[#FAF8F4] p-3.5">
+        <div className="aspect-square h-full max-h-full max-w-full overflow-hidden rounded-[24px] border-[5px] border-white bg-white shadow-[0_10px_28px_rgba(31,26,22,0.1)] ring-1 ring-[#E8E2D9]">
+          <div
+            className="flex h-full w-full transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+            style={{
+              transform:
+                showOriginal && item.originalDataUrl
+                  ? 'translateX(-100%)'
+                  : 'translateX(0%)',
+            }}
+          >
+            <div className="h-full w-full shrink-0">
+              <img
+                src={item.imageDataUrl}
+                alt="Generated hampter"
+                draggable={false}
+                className="h-full w-full object-contain"
+              />
+            </div>
+            {item.originalDataUrl && (
+              <div className="h-full w-full shrink-0">
+                <img
+                  src={item.originalDataUrl}
+                  alt="Original uploaded photo"
+                  draggable={false}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            )}
+          </div>
         </div>
+
+        {note && (
+          <p className="animate-fade-in absolute inset-x-3 bottom-2.5 rounded-xl bg-[#FFF4EA]/95 px-3 py-1.5 text-center text-xs text-[#9A5323] shadow-xs ring-1 ring-[#F2D9C2]">
+            {note}
+          </p>
+        )}
       </div>
 
       {/* Clear 1-primary + 2-quiet-secondary export bar */}
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onClick={handleDownloadSticker}
@@ -161,7 +215,7 @@ export function ResultCard({
       </div>
 
       {/* Subtle text-only footer actions */}
-      <div className="flex items-center justify-between px-1 text-xs">
+      <div className="flex shrink-0 items-center justify-between px-1 text-xs">
         {canRegenerate ? (
           <button
             type="button"
@@ -184,12 +238,6 @@ export function ResultCard({
           Make another →
         </button>
       </div>
-
-      {note && (
-        <p className="rounded-xl bg-[#FFF4EA] px-3 py-1.5 text-xs text-[#9A5323]">
-          {note}
-        </p>
-      )}
     </div>
   )
 }

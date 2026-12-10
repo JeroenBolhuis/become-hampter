@@ -22,8 +22,6 @@ interface ByokPanelProps {
   isDiscoveringModels: boolean
   model: string
   onModelChange: (model: string) => void
-  customModel: string
-  onCustomModelChange: (model: string) => void
   apiKey: string
   onApiKeyChange: (key: string) => void
   rememberKey: boolean
@@ -43,8 +41,6 @@ export function ByokPanel({
   isDiscoveringModels,
   model,
   onModelChange,
-  customModel,
-  onCustomModelChange,
   apiKey,
   onApiKeyChange,
   rememberKey,
@@ -58,20 +54,24 @@ export function ByokPanel({
 }: ByokPanelProps) {
   const [showKey, setShowKey] = useState(false)
   const config = PROVIDERS[provider]
-  const isCustomModel = model === 'custom'
-  const selectedModelMeta = models.find((m) => m.id === model)
+  const activeProviderIndex = Math.max(
+    0,
+    PROVIDER_LIST.findIndex((item) => item.id === provider),
+  )
 
   return (
     <div className="space-y-3.5">
-      {/* Provider pills */}
+      {/* Provider segmented selector */}
       <div>
-        <div className="mb-1.5 flex items-center justify-between">
-          <label className="text-xs font-semibold text-[#5C534B]">Provider</label>
-          <span className="text-[11px] text-[#8C8177]">
-            Called directly from your browser
-          </span>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
+        <label className="mb-1.5 block text-xs font-medium text-[#6E655D]">
+          Provider
+        </label>
+        <div className="relative grid grid-cols-3 rounded-2xl bg-[#F4F0E9] p-1">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-8px)/3)] rounded-xl bg-white shadow-[0_1px_3px_rgba(31,26,22,0.08)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{ transform: `translateX(${activeProviderIndex * 100}%)` }}
+          />
           {PROVIDER_LIST.map((item) => {
             const active = item.id === provider
             return (
@@ -79,27 +79,22 @@ export function ByokPanel({
                 key={item.id}
                 type="button"
                 onClick={() => onProviderChange(item.id)}
-                className={`rounded-xl border px-2.5 py-2 text-left transition-all ${
-                  active
-                    ? 'border-[#D97736] bg-[#FFF4EA] shadow-[0_1px_4px_rgba(217,119,54,0.14)]'
-                    : 'border-[#E8E2D9] bg-white hover:border-[#D4CBBF]'
-                }`}
+                className="relative z-10 rounded-xl px-2.5 py-2 text-left transition-colors duration-200"
               >
-                <div className="flex items-center justify-between gap-1">
-                  <div
-                    className={`truncate text-xs font-semibold ${
-                      active ? 'text-[#A64E18]' : 'text-[#1F1A16]'
-                    }`}
-                  >
-                    {item.shortName}
-                  </div>
-                  {item.recommended && (
-                    <span className="shrink-0 rounded-full bg-[#D97736]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#B5591C]">
-                      Best
-                    </span>
-                  )}
+                <div
+                  className={`truncate text-xs font-semibold transition-colors duration-200 ${
+                    active
+                      ? 'text-[#1F1A16]'
+                      : 'text-[#6E655D] hover:text-[#1F1A16]'
+                  }`}
+                >
+                  {item.shortName}
                 </div>
-                <div className="mt-0.5 truncate text-[11px] text-[#857A70]">
+                <div
+                  className={`mt-0.5 truncate text-[11px] transition-colors duration-200 ${
+                    active ? 'text-[#7D736A]' : 'text-[#9A8F84]'
+                  }`}
+                >
                   {item.badge}
                 </div>
               </button>
@@ -114,49 +109,33 @@ export function ByokPanel({
           <div className="mb-1 flex items-center justify-between gap-2">
             <label
               htmlFor="model-select"
-              className="text-xs font-semibold text-[#5C534B]"
+              className="text-xs font-medium text-[#6E655D]"
             >
               Model
             </label>
-            <span className="truncate text-[11px] font-medium text-[#8C8177]">
-              {isDiscoveringModels
-                ? 'Refreshing…'
-                : selectedModelMeta
-                  ? [selectedModelMeta.estimatedCost && `${selectedModelMeta.estimatedCost}/img`, selectedModelMeta.outputSpec]
-                      .filter(Boolean)
-                      .join(' · ')
-                  : ''}
-            </span>
+            {isDiscoveringModels && (
+              <span className="text-[11px] text-[#9A8F84]">Refreshing…</span>
+            )}
           </div>
           <select
             id="model-select"
             value={model}
             onChange={(e) => onModelChange(e.target.value)}
-            className="w-full rounded-xl border border-[#E5DED4] bg-white px-3 py-2 text-xs font-medium text-[#1F1A16] outline-none transition focus:border-[#D97736] focus:ring-2 focus:ring-[#D97736]/15"
+            className="w-full rounded-xl border border-[#E5DED4] bg-white px-3 py-2 text-xs font-medium text-[#1F1A16] outline-none transition duration-150 focus:border-[#BFB5A8] focus:ring-2 focus:ring-[#1F1A16]/5"
           >
             {models.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.estimatedCost ? `${m.label} (${m.estimatedCost})` : m.label}
               </option>
             ))}
-            <option value="custom">Custom model ID…</option>
           </select>
-          {isCustomModel && (
-            <input
-              type="text"
-              value={customModel}
-              onChange={(e) => onCustomModelChange(e.target.value)}
-              placeholder={`e.g. ${config.defaultModel}`}
-              className="mt-1.5 w-full rounded-xl border border-[#E5DED4] bg-white px-3 py-1.5 text-xs text-[#1F1A16] outline-none transition focus:border-[#D97736] focus:ring-2 focus:ring-[#D97736]/15"
-            />
-          )}
         </div>
 
         <div>
           <div className="mb-1 flex items-center justify-between">
             <label
               htmlFor="api-key-input"
-              className="text-xs font-semibold text-[#5C534B]"
+              className="text-xs font-medium text-[#6E655D]"
             >
               API key
             </label>
@@ -164,14 +143,14 @@ export function ByokPanel({
               href={config.keyUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#D97736] hover:underline"
+              className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#8C8177] transition-colors hover:text-[#1F1A16]"
             >
               Get key
               <ExternalLink className="h-2.5 w-2.5" />
             </a>
           </div>
           <div className="relative flex items-center">
-            <KeyRound className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#9B9085]" />
+            <KeyRound className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#A3988E]" />
             <input
               id="api-key-input"
               type={showKey ? 'text' : 'password'}
@@ -180,14 +159,14 @@ export function ByokPanel({
               placeholder={config.keyPlaceholder}
               autoComplete="off"
               spellCheck={false}
-              className="w-full rounded-xl border border-[#E5DED4] bg-white py-2 pr-15 pl-8.5 text-xs text-[#1F1A16] outline-none transition focus:border-[#D97736] focus:ring-2 focus:ring-[#D97736]/15"
+              className="w-full rounded-xl border border-[#E5DED4] bg-white py-2 pr-15 pl-8.5 text-xs text-[#1F1A16] outline-none transition duration-150 focus:border-[#BFB5A8] focus:ring-2 focus:ring-[#1F1A16]/5"
             />
             <div className="absolute right-1.5 flex items-center gap-0.5">
               <button
                 type="button"
                 onClick={() => setShowKey((v) => !v)}
                 aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                className="rounded-lg p-1 text-[#8C8177] transition hover:bg-[#F3EFE8] hover:text-[#1F1A16]"
+                className="rounded-lg p-1 text-[#8C8177] transition duration-150 hover:bg-[#F3EFE8] hover:text-[#1F1A16]"
               >
                 {showKey ? (
                   <EyeOff className="h-3.5 w-3.5" />
@@ -201,7 +180,7 @@ export function ByokPanel({
                   onClick={onClearKey}
                   aria-label="Clear saved API key"
                   title="Clear key"
-                  className="rounded-lg p-1 text-[#8C8177] transition hover:bg-[#FEF2F0] hover:text-[#B84333]"
+                  className="rounded-lg p-1 text-[#8C8177] transition duration-150 hover:bg-[#FEF2F0] hover:text-[#B84333]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -212,25 +191,25 @@ export function ByokPanel({
       </div>
 
       {/* Remember key checkbox */}
-      <div className="flex items-center justify-between text-xs text-[#6E655D]">
-        <label className="inline-flex cursor-pointer items-center gap-2 select-none">
+      <div className="flex items-center justify-between text-xs text-[#7D736A]">
+        <label className="inline-flex cursor-pointer items-center gap-2 select-none transition-colors hover:text-[#4A423B]">
           <input
             type="checkbox"
             checked={rememberKey}
             onChange={(e) => onRememberKeyChange(e.target.checked)}
-            className="h-3.5 w-3.5 rounded accent-[#D97736]"
+            className="h-3.5 w-3.5 rounded accent-[#1F1A16]"
           />
           <span>Remember key in this browser</span>
         </label>
       </div>
 
       {/* Primary Generate CTA */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 pt-0.5">
         <button
           type="button"
           onClick={onGenerate}
           disabled={!canGenerate || isGenerating}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#D97736] px-5 py-3 text-sm font-semibold text-white shadow-[0_2px_10px_rgba(217,119,54,0.28)] transition-all hover:bg-[#C46525] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#DFD7CC] disabled:text-[#8C8177] disabled:shadow-none"
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#D97736] px-5 py-3 text-sm font-semibold text-white shadow-[0_2px_10px_rgba(217,119,54,0.25)] transition-all duration-200 hover:bg-[#C46525] active:scale-[0.985] disabled:cursor-not-allowed disabled:bg-[#E5DED4] disabled:text-[#9A8F84] disabled:shadow-none"
         >
           {isGenerating ? (
             <>
@@ -249,7 +228,7 @@ export function ByokPanel({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-2xl border border-[#E5DED4] bg-white px-4 py-3 text-xs font-semibold text-[#5C534B] transition hover:bg-[#FAF8F4] hover:text-[#1F1A16]"
+            className="animate-fade-in rounded-2xl border border-[#E5DED4] bg-white px-4 py-3 text-xs font-semibold text-[#5C534B] transition duration-150 hover:bg-[#FAF8F4] hover:text-[#1F1A16] active:scale-[0.98]"
           >
             Cancel
           </button>
