@@ -62,11 +62,29 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     keyPlaceholder: 'sk-proj-...',
     keyUrl: 'https://platform.openai.com/api-keys',
     keyUrlLabel: 'Get an OpenAI API key',
-    defaultModel: 'gpt-image-2.6-flare',
+    defaultModel: 'gpt-image-1',
     models: [
       {
+        id: 'gpt-image-1',
+        label: 'GPT Image 1 ★ Recommended',
+        estimatedCost: '~$0.013',
+        outputSpec: '1024px · low',
+      },
+      {
+        id: 'gpt-image-1-mini',
+        label: 'GPT Image 1 Mini (cheapest)',
+        estimatedCost: '~$0.005',
+        outputSpec: '1024px · low',
+      },
+      {
+        id: 'chatgpt-image-latest',
+        label: 'ChatGPT Image Latest',
+        estimatedCost: '~$0.015',
+        outputSpec: '1024px · low',
+      },
+      {
         id: 'gpt-image-2.6-flare',
-        label: 'GPT Image 2.6 Flare ★ Recommended',
+        label: 'GPT Image 2.6 Flare',
         estimatedCost: '~$0.01',
         outputSpec: '1024px · low',
       },
@@ -74,30 +92,6 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         id: 'gpt-image-2.6-sunburst',
         label: 'GPT Image 2.6 Sunburst',
         estimatedCost: '~$0.03',
-        outputSpec: '1024px · low',
-      },
-      {
-        id: 'gpt-image-2.5-flare',
-        label: 'GPT Image 2.5 Flare',
-        estimatedCost: '~$0.01',
-        outputSpec: '1024px · low',
-      },
-      {
-        id: 'gpt-image-2.5-sunburst',
-        label: 'GPT Image 2.5 Sunburst',
-        estimatedCost: '~$0.03',
-        outputSpec: '1024px · low',
-      },
-      {
-        id: 'gpt-image-1-mini',
-        label: 'GPT Image 1 Mini',
-        estimatedCost: '~$0.005',
-        outputSpec: '1024px · low',
-      },
-      {
-        id: 'gpt-image-1',
-        label: 'GPT Image 1',
-        estimatedCost: '~$0.013',
         outputSpec: '1024px · low',
       },
     ],
@@ -286,7 +280,7 @@ export async function discoverImageModels(
 
     const discovered: ModelOption[] = []
     for (const item of json.data ?? []) {
-      if (!item.id.startsWith('gpt-image')) continue
+      if (!item.id.includes('image')) continue
       discovered.push({
         id: item.id,
         label: item.id,
@@ -388,7 +382,13 @@ async function generateWithGoogle({
   })
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response))
+    const msg = await readErrorMessage(response)
+    if (msg.includes('does not have access to model')) {
+      throw new Error(
+        `${msg} — Try another model from the dropdown, verify your OpenAI org / project model permissions at platform.openai.com, or switch to OpenRouter.`,
+      )
+    }
+    throw new Error(msg)
   }
 
   const data = (await response.json()) as {
@@ -461,7 +461,13 @@ async function generateWithOpenAI({
   })
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response))
+    const msg = await readErrorMessage(response)
+    if (msg.includes('does not have access to model')) {
+      throw new Error(
+        `${msg} — Try another model from the dropdown, verify your OpenAI org / project model permissions at platform.openai.com, or switch to OpenRouter.`,
+      )
+    }
+    throw new Error(msg)
   }
 
   const data = (await response.json()) as {
@@ -534,7 +540,13 @@ async function generateWithOpenRouter({
   })
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response))
+    const msg = await readErrorMessage(response)
+    if (msg.includes('does not have access to model')) {
+      throw new Error(
+        `${msg} — Try another model from the dropdown, verify your OpenAI org / project model permissions at platform.openai.com, or switch to OpenRouter.`,
+      )
+    }
+    throw new Error(msg)
   }
 
   const data = (await response.json()) as {
