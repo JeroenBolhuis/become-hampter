@@ -57,7 +57,7 @@ npm run preview
 
 ## Deployment
 
-Pushes to `main` deploy to Cloudflare Workers through the GitHub Actions **Deploy Become Hampter** workflow. It uses the `CLOUDFLARE_API_TOKEN` secret and `CLOUDFLARE_ACCOUNT_ID` variable from the **Production** environment, then checks that the live site serves the new build.
+Pushes to `main` deploy to Cloudflare Workers through the GitHub Actions **Deploy production** workflow. It uses the `CLOUDFLARE_API_TOKEN` secret and `CLOUDFLARE_ACCOUNT_ID` variable from the **Production** environment, then verifies the live commit marker and homepage. `npm run check` runs lint, the build, and a Wrangler dry run.
 
 To deploy manually with authenticated Wrangler credentials:
 

@@ -1,4 +1,10 @@
-name: Deploy Become Hampter
+name: Deploy production
+
+env:
+  SITE_URL: 'https://becomehampter.jeroen-bolhuis.nl'
+  WRANGLER_CONFIGS: 'wrangler.jsonc'
+  HEALTH_PATH: ''
+  REDIRECT_URL: ''
 
 on:
   push:
@@ -9,32 +15,70 @@ permissions:
   contents: read
 
 concurrency:
-  group: become-hampter-production
+  group: production
   cancel-in-progress: false
 
 jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: Production
-      url: https://becomehampter.jeroen-bolhuis.nl
+      url: ${{ env.SITE_URL }}
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
+      - name: Check out the triggering commit
+        uses: actions/checkout@v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 22.23.4
           cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run build
-      - run: npx --yes wrangler@4.173.1 deploy
+      - name: Install dependencies
+        run: npm ci
+      - name: Check and build
+        run: npm run check
+      - name: Record the deployed commit
+        run: printf '%s\n' "$GITHUB_SHA" > dist/deploy.txt
+      - name: Deploy Workers
+        run: |
+          for config in $WRANGLER_CONFIGS; do
+            npx --yes wrangler@4.173.1 deploy --config "$config"
+          done
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      - name: Verify the deployed build
+      - name: Verify production
+        shell: bash
         run: |
-          asset=$(grep -oE 'src="/assets/index-[^"]+\.js"' dist/index.html)
-          curl --silent --show-error --fail --retry 4 --retry-delay 3 \
-            "https://becomehampter.jeroen-bolhuis.nl/?deploy=$GITHUB_SHA" --output "$RUNNER_TEMP/production.html"
-          grep -Fq "$asset" "$RUNNER_TEMP/production.html"
+          curl_options=(--silent --show-error --fail --connect-timeout 10 --max-time 30 --retry 4 --retry-delay 3)
+          for attempt in {1..12}; do
+            if curl "${curl_options[@]}" --header 'Cache-Control: no-cache' \
+              "$SITE_URL/deploy.txt?deploy=$GITHUB_SHA" --output "$RUNNER_TEMP/deploy.txt" \
+              && cmp --silent dist/deploy.txt "$RUNNER_TEMP/deploy.txt"; then
+              break
+            fi
+            if [ "$attempt" = 12 ]; then
+              echo 'Production is not serving the triggering commit.' >&2
+              exit 1
+            fi
+            sleep 5
+          done
+          status=$(curl "${curl_options[@]}" "$SITE_URL/?deploy=$GITHUB_SHA" \
+            --output "$RUNNER_TEMP/production.html" --write-out '%{http_code}')
+          test "$status" = 200
+          test -s "$RUNNER_TEMP/production.html"
+          if [ -n "$HEALTH_PATH" ]; then
+            status=$(curl "${curl_options[@]}" "$SITE_URL$HEALTH_PATH" \
+              --output "$RUNNER_TEMP/health.txt" --write-out '%{http_code}')
+            test "$status" = 200
+            test "$(cat "$RUNNER_TEMP/health.txt")" = OK
+          fi
+          if [ -n "$REDIRECT_URL" ]; then
+            redirect=$(curl "${curl_options[@]}" "$REDIRECT_URL/?deploy=$GITHUB_SHA" \
+              --output /dev/null --write-out '%{http_code} %{redirect_url}')
+            case "$redirect" in
+              "301 $SITE_URL/?deploy=$GITHUB_SHA" | "308 $SITE_URL/?deploy=$GITHUB_SHA") ;;
+              *) echo "Unexpected redirect: $redirect" >&2; exit 1 ;;
+            esac
+          fi
