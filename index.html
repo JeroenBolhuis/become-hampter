@@ -9,7 +9,21 @@
       content="Drop a photo and turn yourself or friends into a hampter illustration and WhatsApp sticker. Private, browser-only tool using your own AI API key or prompt copy."
     />
     <meta name="robots" content="index, follow" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#FAF8F4" />
+    <script>
+      const scheme = document.querySelector('meta[name="color-scheme"]')
+      try {
+        const savedTheme = localStorage.getItem('hampter-theme')
+        if (savedTheme === 'light' || savedTheme === 'dark') scheme.content = savedTheme
+      } catch {
+        // Follow the system preference when storage is unavailable.
+      }
+      if (scheme.content === 'dark' ||
+          (scheme.content === 'light dark' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.querySelector('meta[name="theme-color"]').content = '#201813'
+      }
+    </script>
     <meta name="author" content="Jeroen Bolhuis" />
     <link rel="canonical" href="https://becomehampter.jeroen-bolhuis.nl/" />
 

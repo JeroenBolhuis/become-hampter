@@ -29,7 +29,7 @@ function StickerFrame({
   showOriginal: boolean
 }) {
   return (
-    <div className="aspect-square h-full max-h-full max-w-full overflow-hidden rounded-[24px] border-[5px] border-white bg-white shadow-[0_10px_28px_rgba(31,26,22,0.1)] ring-1 ring-[#E8E2D9]">
+    <div className="aspect-square h-full max-h-full max-w-full overflow-hidden rounded-[24px] border-[5px] border-surface bg-surface shadow-[0_10px_28px_rgba(31,26,22,0.1)] ring-1 ring-line-card">
       <div
         className="flex h-full w-full gap-2 transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
         style={{
@@ -169,7 +169,7 @@ export function ResultCard({
       <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
         <span
           key={metaLabel}
-          className="animate-fade-in min-w-0 truncate text-xs font-medium text-[#857A70]"
+          className="animate-fade-in min-w-0 truncate text-xs font-medium text-ink-caption"
         >
           {metaLabel}
         </span>
@@ -178,11 +178,11 @@ export function ResultCard({
           <div
             role="tablist"
             aria-label="Compare original photo and generated hampter"
-            className="relative grid shrink-0 grid-cols-2 rounded-full bg-[#F4F0E9] p-0.5"
+            className="relative grid shrink-0 grid-cols-2 rounded-full bg-surface-track p-0.5"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-white shadow-[0_1px_2px_rgba(31,26,22,0.08)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              className="pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-surface shadow-[0_1px_2px_rgba(31,26,22,0.08)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
               style={{
                 transform: showOriginal ? 'translateX(0%)' : 'translateX(100%)',
               }}
@@ -194,8 +194,8 @@ export function ResultCard({
               onClick={() => setOriginalForId(item.id)}
               className={`relative z-10 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200 ${
                 showOriginal
-                  ? 'text-[#1F1A16]'
-                  : 'text-[#7D736A] hover:text-[#1F1A16]'
+                  ? 'text-ink'
+                  : 'text-ink-tertiary hover:text-ink'
               }`}
             >
               Original
@@ -207,8 +207,8 @@ export function ResultCard({
               onClick={() => setOriginalForId(null)}
               className={`relative z-10 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors duration-200 ${
                 !showOriginal
-                  ? 'text-[#1F1A16]'
-                  : 'text-[#7D736A] hover:text-[#1F1A16]'
+                  ? 'text-ink'
+                  : 'text-ink-tertiary hover:text-ink'
               }`}
             >
               Hampter
@@ -218,7 +218,7 @@ export function ResultCard({
       </div>
 
       {/* Sticker showcase: slides horizontally when switching recent items */}
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-[#EFE9E0] bg-[#FAF8F4] p-3.5">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-line-faint bg-surface-soft p-3.5">
         {prevItem && slideDir && (
           <div
             key={`out-${slideSeq}-${prevItem.id}`}
@@ -248,7 +248,7 @@ export function ResultCard({
         </div>
 
         {note && (
-          <p className="animate-fade-in absolute inset-x-3 bottom-2.5 rounded-xl bg-[#FFF4EA]/95 px-3 py-1.5 text-center text-xs text-[#9A5323] shadow-xs ring-1 ring-[#F2D9C2]">
+          <p className="animate-fade-in absolute inset-x-3 bottom-2.5 rounded-xl bg-surface-accent/95 px-3 py-1.5 text-center text-xs text-ink-accent shadow-xs ring-1 ring-line-accent">
             {note}
           </p>
         )}
@@ -260,7 +260,7 @@ export function ResultCard({
           type="button"
           onClick={handleDownloadSticker}
           disabled={busy !== null}
-          className="inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-[#D97736] px-3 text-xs font-semibold text-white shadow-[0_2px_10px_rgba(217,119,54,0.26)] transition hover:bg-[#C46525] active:scale-[0.99] disabled:opacity-60 sm:gap-2 sm:px-4 sm:text-sm"
+          className="inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-action px-3 text-xs font-semibold text-white shadow-[0_2px_10px_rgba(217,119,54,0.26)] transition hover:bg-action-hover active:scale-[0.99] disabled:opacity-60 sm:gap-2 sm:px-4 sm:text-sm"
         >
           <Sticker className="h-4 w-4 shrink-0" />
           <span className="truncate">
@@ -277,7 +277,7 @@ export function ResultCard({
           onClick={handleDownloadPng}
           disabled={busy !== null}
           title="Download full PNG"
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-[#E5DED4] bg-white px-3 text-xs font-semibold text-[#3B332C] transition hover:border-[#C8BEB2] hover:bg-[#FAF8F4] disabled:opacity-60 sm:px-3.5"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-line bg-surface px-3 text-xs font-semibold text-ink-secondary transition hover:border-line-hover hover:bg-surface-soft disabled:opacity-60 sm:px-3.5"
         >
           <Download className="h-4 w-4 shrink-0" />
           <span>PNG</span>
@@ -288,10 +288,10 @@ export function ResultCard({
           onClick={handleCopy}
           title="Copy image"
           aria-label="Copy image to clipboard"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#E5DED4] bg-white text-[#4A423B] transition hover:border-[#C8BEB2] hover:bg-[#FAF8F4] hover:text-[#1F1A16]"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface text-ink-soft transition hover:border-line-hover hover:bg-surface-soft hover:text-ink"
         >
           {copied ? (
-            <Check className="h-4 w-4 text-[#D97736]" />
+            <Check className="h-4 w-4 text-accent" />
           ) : (
             <Copy className="h-4 w-4" />
           )}
@@ -305,13 +305,13 @@ export function ResultCard({
             type="button"
             onClick={onRegenerate}
             disabled={isGenerating}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-[#7D736A] transition hover:text-[#D97736] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-ink-tertiary transition hover:text-accent disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${isGenerating ? 'animate-spin' : ''}`} />
             {isGenerating ? 'Regenerating…' : 'Regenerate'}
           </button>
         ) : (
-          <span className="truncate text-[11px] text-[#9B9085]">
+          <span className="truncate text-[11px] text-ink-meta">
             {item.isExample ? 'Example preview' : 'Saved locally in browser'}
           </span>
         )}
@@ -319,7 +319,7 @@ export function ResultCard({
         <button
           type="button"
           onClick={onMakeAnother}
-          className="shrink-0 whitespace-nowrap font-semibold text-[#1F1A16] transition hover:text-[#D97736]"
+          className="shrink-0 whitespace-nowrap font-semibold text-ink transition hover:text-accent"
         >
           Make another →
         </button>

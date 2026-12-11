@@ -7,6 +7,7 @@ import { PhotoDropzone } from './components/PhotoDropzone'
 import { RecentTray } from './components/RecentTray'
 import { ResultCard } from './components/ResultCard'
 import { StickerSlot } from './components/StickerSlot'
+import { ThemeToggle } from './components/ThemeToggle'
 import type { ExampleTransform } from './data/examples'
 import { HAMPTER_PROMPT, REFERENCE_IMAGE_URL } from './data/prompt'
 import { getRandomizedStickerSlots } from './data/stickers'
@@ -300,7 +301,7 @@ function App() {
           <div className="mb-3.5 w-full text-center [container-type:inline-size] sm:mb-4">
             <h1
               aria-label="Drop a photo. Become hampter."
-              className="whitespace-nowrap text-[clamp(1.25rem,7.1cqi,2.25rem)] leading-tight font-semibold tracking-tight text-[#1F1A16]"
+              className="whitespace-nowrap text-[clamp(1.25rem,7.1cqi,2.25rem)] leading-tight font-semibold tracking-tight text-ink"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               <AnimatedPhrase text="Drop a photo." startDelayMs={0} stepMs={16} />{' '}
@@ -308,11 +309,11 @@ function App() {
                 text="Become hampter."
                 startDelayMs={250}
                 stepMs={16}
-                className="text-[#D97736]"
+                className="text-accent"
               />
             </h1>
             <p
-              className="animate-intro-rise mt-1.5 text-balance text-xs text-[#6E655D] sm:text-sm"
+              className="animate-intro-rise mt-1.5 text-balance text-xs text-ink-subtle sm:text-sm"
               style={{ animationDelay: '380ms' }}
             >
               Use your own API key or copy the prompt &amp; style reference.
@@ -325,7 +326,7 @@ function App() {
             <main
               aria-hidden={Boolean(activeResult)}
               inert={Boolean(activeResult)}
-              className={`w-full rounded-[24px] border-2 border-white bg-white/95 p-3.5 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:rounded-[28px] sm:p-5 ${
+              className={`w-full rounded-[24px] border-2 border-surface bg-surface/95 p-3.5 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-line-card backdrop-blur-xs sm:rounded-[28px] sm:p-5 ${
                 resultView
                   ? resultView.open
                     ? 'animate-card-throw-out pointer-events-none'
@@ -338,11 +339,11 @@ function App() {
                 <div
                   role="tablist"
                   aria-label="Generation mode"
-                  className="relative grid grid-cols-2 rounded-2xl bg-[#F4F0E9] p-1"
+                  className="relative grid grid-cols-2 rounded-2xl bg-surface-track p-1"
                 >
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-xl bg-white shadow-[0_1px_3px_rgba(31,26,22,0.08)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-xl bg-surface shadow-[0_1px_3px_rgba(31,26,22,0.08)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     style={{
                       transform:
                         mode === 'byok' ? 'translateX(0%)' : 'translateX(100%)',
@@ -358,13 +359,13 @@ function App() {
                     }}
                     className={`relative z-10 inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-xs font-semibold transition-colors duration-200 sm:px-3 ${
                       mode === 'byok'
-                        ? 'text-[#1F1A16]'
-                        : 'text-[#6E655D] hover:text-[#1F1A16]'
+                        ? 'text-ink'
+                        : 'text-ink-subtle hover:text-ink'
                     }`}
                   >
                     <Sparkles
                       className={`h-3.5 w-3.5 shrink-0 transition-colors duration-200 ${
-                        mode === 'byok' ? 'text-[#D97736]' : 'text-[#9A8F84]'
+                        mode === 'byok' ? 'text-accent' : 'text-ink-faint'
                       }`}
                     />
                     <span className="sm:hidden">Use API key</span>
@@ -380,13 +381,13 @@ function App() {
                     }}
                     className={`relative z-10 inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-xs font-semibold transition-colors duration-200 sm:px-3 ${
                       mode === 'copy'
-                        ? 'text-[#1F1A16]'
-                        : 'text-[#6E655D] hover:text-[#1F1A16]'
+                        ? 'text-ink'
+                        : 'text-ink-subtle hover:text-ink'
                     }`}
                   >
                     <Copy
                       className={`h-3.5 w-3.5 shrink-0 transition-colors duration-200 ${
-                        mode === 'copy' ? 'text-[#D97736]' : 'text-[#9A8F84]'
+                        mode === 'copy' ? 'text-accent' : 'text-ink-faint'
                       }`}
                     />
                     <span className="sm:hidden">Copy prompt</span>
@@ -437,7 +438,7 @@ function App() {
                       />
 
                       {generateError && (
-                        <div className="animate-fade-in rounded-xl border border-[#F5D2CC] bg-[#FEF2F0] px-3.5 py-2.5 text-xs leading-relaxed text-[#A33829]">
+                        <div className="animate-fade-in rounded-xl border border-line-danger bg-surface-danger px-3.5 py-2.5 text-xs leading-relaxed text-ink-danger">
                           {generateError}
                         </div>
                       )}
@@ -461,7 +462,7 @@ function App() {
                 aria-label="Generated hampter result"
                 aria-hidden={!resultView.open}
                 inert={!resultView.open}
-                className={`absolute inset-0 w-full rounded-[24px] border-2 border-white bg-white/95 p-3.5 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-[#E8E2D9] backdrop-blur-xs sm:rounded-[28px] sm:p-5 ${
+                className={`absolute inset-0 w-full rounded-[24px] border-2 border-surface bg-surface/95 p-3.5 shadow-[0_12px_36px_rgba(31,26,22,0.08),0_2px_6px_rgba(31,26,22,0.04)] ring-1 ring-line-card backdrop-blur-xs sm:rounded-[28px] sm:p-5 ${
                   resultView.open
                     ? 'animate-card-throw-in'
                     : 'animate-card-throw-out pointer-events-none'
@@ -525,7 +526,7 @@ function App() {
 
       {/* Footer */}
       <footer
-        className="animate-intro-rise mx-auto mt-4 flex w-full max-w-6xl shrink-0 flex-col items-center justify-center gap-y-1 text-center text-[11px] text-[#8C8177] sm:mt-6 sm:flex-row sm:gap-x-3"
+        className="animate-intro-rise mx-auto mt-4 flex w-full max-w-6xl shrink-0 flex-col items-center justify-center gap-y-1 text-center text-[11px] text-ink-quiet sm:mt-6 sm:flex-row sm:gap-x-3"
         style={{ animationDelay: '880ms' }}
       >
         <span>Zero backend · Photos &amp; keys stay in your browser</span>
@@ -537,7 +538,7 @@ function App() {
             href="https://jeroen-bolhuis.nl"
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-[#5C534B] transition hover:text-[#D97736]"
+            className="font-medium text-ink-muted transition hover:text-accent"
           >
             jeroen-bolhuis.nl
           </a>
@@ -546,10 +547,11 @@ function App() {
             href="https://github.com/JeroenBolhuis/become-hampter"
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-[#5C534B] transition hover:text-[#D97736]"
+            className="font-medium text-ink-muted transition hover:text-accent"
           >
             GitHub
           </a>
+          <ThemeToggle />
         </div>
       </footer>
     </div>

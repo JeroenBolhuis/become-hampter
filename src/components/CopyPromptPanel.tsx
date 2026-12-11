@@ -13,8 +13,8 @@ function StepBadge({ step, done }: { step: number; done?: boolean }) {
     <span
       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold transition-all duration-200 ${
         done
-          ? 'bg-[#D97736] text-white'
-          : 'border border-[#E2D9CE] bg-[#FAF8F4] text-[#6E655D]'
+          ? 'bg-action text-white'
+          : 'border border-line-control bg-surface-soft text-ink-subtle'
       }`}
     >
       {done ? <Check className="h-3.5 w-3.5 stroke-[2.5]" /> : step}
@@ -75,20 +75,20 @@ export function CopyPromptPanel() {
       {/* Subtle vertical step connector */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-4 bottom-4 left-[11.5px] w-px bg-[#EAE4DC]"
+        className="pointer-events-none absolute top-4 bottom-4 left-[11.5px] w-px bg-surface-divider"
       />
 
       {/* Step 1: Copy prompt */}
       <div className="relative flex min-h-0 flex-1 items-start gap-3">
         <StepBadge step={1} done={doneStep1} />
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-          <span className="shrink-0 text-xs font-semibold text-[#1F1A16]">
+          <span className="shrink-0 text-xs font-semibold text-ink">
             Copy prompt
           </span>
 
-          <div className="relative mt-1 flex min-h-0 flex-1 items-start gap-2 overflow-hidden rounded-xl border border-[#EFE9E0] bg-[#FAF8F4]/80 py-2 pr-2 pl-3">
+          <div className="relative mt-1 flex min-h-0 flex-1 items-start gap-2 overflow-hidden rounded-xl border border-line-faint bg-surface-soft/80 py-2 pr-2 pl-3">
             <div className="relative h-full min-h-0 min-w-0 flex-1 overflow-y-auto pr-1">
-              <p className="text-[11px] leading-relaxed whitespace-pre-line text-[#5C534B]">
+              <p className="text-[11px] leading-relaxed whitespace-pre-line text-ink-muted">
                 {COPY_PROMPT_WITH_REF}
               </p>
             </div>
@@ -97,10 +97,10 @@ export function CopyPromptPanel() {
               onClick={handleCopyPrompt}
               aria-label="Copy prompt"
               title={copiedPrompt ? 'Copied' : 'Copy prompt'}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5DED4] bg-white text-[#5C534B] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] hover:text-[#1F1A16] active:scale-95"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted transition duration-150 hover:border-line-hover hover:bg-surface-soft hover:text-ink active:scale-95"
             >
               {copiedPrompt ? (
-                <Check className="h-3.5 w-3.5 text-[#D97736]" />
+                <Check className="h-3.5 w-3.5 text-accent" />
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
@@ -113,15 +113,15 @@ export function CopyPromptPanel() {
       <div className="relative flex min-h-0 flex-1 items-start gap-3">
         <StepBadge step={2} done={doneStep2} />
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-          <span className="shrink-0 text-xs font-semibold text-[#1F1A16]">
+          <span className="shrink-0 text-xs font-semibold text-ink">
             Grab style reference
           </span>
 
-          <div className="mt-1 flex min-h-0 flex-1 items-center justify-between gap-3 rounded-xl border border-[#EFE9E0] bg-[#FAF8F4]/80 p-2">
+          <div className="mt-1 flex min-h-0 flex-1 items-center justify-between gap-3 rounded-xl border border-line-faint bg-surface-soft/80 p-2">
             <img
               src={REFERENCE_IMAGE_URL}
               alt="3x3 hampter style reference grid"
-              className="aspect-square h-full max-h-full shrink-0 rounded-lg border border-[#E8E2D9] bg-white object-cover"
+              className="aspect-square h-full max-h-full shrink-0 rounded-lg border border-line-card bg-surface object-cover"
             />
             <div className="flex shrink-0 items-center gap-1.5">
               <button
@@ -130,7 +130,7 @@ export function CopyPromptPanel() {
                 disabled={downloadingRef}
                 aria-label="Download style reference"
                 title="Download reference"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5DED4] bg-white text-[#5C534B] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] hover:text-[#1F1A16] active:scale-95 disabled:opacity-60"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted transition duration-150 hover:border-line-hover hover:bg-surface-soft hover:text-ink active:scale-95 disabled:opacity-60"
               >
                 {downloadingRef ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -143,10 +143,10 @@ export function CopyPromptPanel() {
                 onClick={handleCopyRef}
                 aria-label="Copy style reference"
                 title={copiedRef ? 'Copied' : 'Copy reference'}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5DED4] bg-white text-[#5C534B] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] hover:text-[#1F1A16] active:scale-95"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted transition duration-150 hover:border-line-hover hover:bg-surface-soft hover:text-ink active:scale-95"
               >
                 {copiedRef ? (
-                  <Check className="h-3.5 w-3.5 text-[#D97736]" />
+                  <Check className="h-3.5 w-3.5 text-accent" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
@@ -155,7 +155,7 @@ export function CopyPromptPanel() {
           </div>
 
           {note && (
-            <p className="animate-fade-in mt-1 shrink-0 text-[11px] text-[#9A5323]">
+            <p className="animate-fade-in mt-1 shrink-0 text-[11px] text-ink-accent">
               {note}
             </p>
           )}
@@ -166,7 +166,7 @@ export function CopyPromptPanel() {
       <div className="relative flex shrink-0 items-center gap-3">
         <StepBadge step={3} />
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-          <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#1F1A16]">
+          <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-ink">
             Open AI chat
           </span>
 
@@ -175,19 +175,19 @@ export function CopyPromptPanel() {
               href="https://chatgpt.com/"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-xl border border-[#E5DED4] bg-white px-2 text-xs font-semibold text-[#1F1A16] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] active:scale-[0.98] sm:px-2.5"
+              className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-xl border border-line bg-surface px-2 text-xs font-semibold text-ink transition duration-150 hover:border-line-hover hover:bg-surface-soft active:scale-[0.98] sm:px-2.5"
             >
               ChatGPT
-              <ExternalLink className="h-3 w-3 shrink-0 text-[#8C8177]" />
+              <ExternalLink className="h-3 w-3 shrink-0 text-ink-quiet" />
             </a>
             <a
               href="https://gemini.google.com/app"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-xl border border-[#E5DED4] bg-white px-2 text-xs font-semibold text-[#1F1A16] transition duration-150 hover:border-[#C8BEB2] hover:bg-[#FAF8F4] active:scale-[0.98] sm:px-2.5"
+              className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-xl border border-line bg-surface px-2 text-xs font-semibold text-ink transition duration-150 hover:border-line-hover hover:bg-surface-soft active:scale-[0.98] sm:px-2.5"
             >
               Gemini
-              <ExternalLink className="h-3 w-3 shrink-0 text-[#8C8177]" />
+              <ExternalLink className="h-3 w-3 shrink-0 text-ink-quiet" />
             </a>
           </div>
         </div>
@@ -196,7 +196,7 @@ export function CopyPromptPanel() {
       {/* Step 4: Send prompt + ref + photo */}
       <div className="relative flex shrink-0 items-center gap-3">
         <StepBadge step={4} />
-        <p className="text-xs leading-snug font-semibold text-[#1F1A16]">
+        <p className="text-xs leading-snug font-semibold text-ink">
           Send the prompt, style ref, and the photo to hampterize
         </p>
       </div>

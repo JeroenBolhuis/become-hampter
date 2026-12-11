@@ -3,6 +3,51 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Fraunces", Georgia, serif;
+
+  --color-page: light-dark(#f8f5ef, #201813);
+  --color-surface: light-dark(white, #33261e);
+  --color-scrim: light-dark(#1f1a16, #090605);
+  --color-ink: light-dark(#1f1a16, #f4e9dc);
+  --color-ink-secondary: light-dark(#3b332c, #e9d8c8);
+  --color-ink-soft: light-dark(#4a423b, #e2cebd);
+  --color-ink-muted: light-dark(#5c534b, #d2bdab);
+  --color-ink-subtle: light-dark(#6e655d, #c8b3a0);
+  --color-ink-tertiary: light-dark(#7d736a, #c0aa97);
+  --color-ink-caption: light-dark(#857a70, #bca491);
+  --color-ink-quiet: light-dark(#8c8177, #b9a391);
+  --color-ink-faint: light-dark(#9a8f84, #b39b87);
+  --color-ink-meta: light-dark(#9b9085, #b39b87);
+  --color-ink-icon: light-dark(#a3988e, #aa927f);
+  --color-ink-divider: light-dark(#b8aea2, #a28a77);
+  --color-line-strong: light-dark(#bfb5a8, #876e59);
+  --color-line-hover: light-dark(#c8beb2, #795f4c);
+  --color-line-hover-soft: light-dark(#d8cfc3, #695041);
+  --color-line-dropzone: light-dark(#ddd5ca, #644c3c);
+  --color-line-control: light-dark(#e2d9ce, #634c3c);
+  --color-line: light-dark(#e5ded4, #574235);
+  --color-line-card: light-dark(#e8e2d9, #4e3b2e);
+  --color-line-soft: light-dark(#eae4dc, #4a382d);
+  --color-line-faint: light-dark(#efe9e0, #433229);
+  --color-surface-disabled: light-dark(#e5ded4, #49372c);
+  --color-surface-divider: light-dark(#eae4dc, #523e30);
+  --color-surface-inset: light-dark(#f3efe8, #3a2c23);
+  --color-surface-track: light-dark(#f4f0e9, #231a15);
+  --color-surface-hover: light-dark(#faf7f2, #3b2a1f);
+  --color-surface-soft: light-dark(#faf8f4, #2b211a);
+  --color-accent: light-dark(#d97736, #f2a66f);
+  --color-action: light-dark(#d97736, #9c451c);
+  --color-action-hover: light-dark(#c46525, #863715);
+  --color-surface-danger: light-dark(#fef2f0, #412521);
+  --color-line-danger-hover: light-dark(#f0c2ba, #90574f);
+  --color-line-danger: light-dark(#f5d2cc, #71443e);
+  --color-ink-danger: light-dark(#a33829, #ffb2a5);
+  --color-ink-danger-soft: light-dark(#b84333, #f1a294);
+  --color-action-danger: light-dark(#c94433, #a7372a);
+  --color-action-danger-hover: light-dark(#b03626, #8f291d);
+  --color-surface-accent-hover: light-dark(#fff3e6, #4d3021);
+  --color-surface-accent: light-dark(#fff4ea, #442b1e);
+  --color-line-accent: light-dark(#f2d9c2, #76523c);
+  --color-ink-accent: light-dark(#9a5323, #f6bc91);
 }
 
 @layer base {
@@ -13,9 +58,21 @@
     margin: 0;
   }
 
+  :root {
+    color-scheme: light dark;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
   html {
-    background-color: #f8f5ef;
-    color: #1f1a16;
+    background-color: var(--color-page);
+    color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -23,16 +80,16 @@
 
   body {
     /* Subtle sticker-sheet backing dot pattern */
-    background-color: #f8f5ef;
+    background-color: var(--color-page);
     background-image:
-      radial-gradient(circle at 50% 0%, rgba(242, 184, 128, 0.16) 0%, rgba(248, 245, 239, 0) 50%),
-      radial-gradient(#e2dad0 1px, transparent 1px);
+      radial-gradient(circle at 50% 0%, light-dark(rgba(242, 184, 128, 0.16), rgba(191, 111, 64, 0.13)) 0%, transparent 50%),
+      radial-gradient(light-dark(#e2dad0, #3a2a20) 1px, transparent 1px);
     background-size: 100% 100%, 22px 22px;
   }
 
   ::selection {
-    background-color: #fde4cc;
-    color: #1f1a16;
+    background-color: light-dark(#fde4cc, #6c422c);
+    color: var(--color-ink);
   }
 }
 
@@ -257,4 +314,20 @@
   .animate-letter-in {
     animation: none;
   }
+}
+
+.theme-transition::view-transition-group(root),
+.theme-transition::view-transition-old(root),
+.theme-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.theme-transition::view-transition-old(root) {
+  z-index: 1;
+}
+
+.theme-transition::view-transition-new(root) {
+  z-index: 2;
+  clip-path: circle(0 at var(--theme-x) var(--theme-y));
 }

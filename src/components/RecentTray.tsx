@@ -40,7 +40,7 @@ export function RecentTray({
     <div className="mt-5 w-full">
       {items.length > 0 ? (
         <div>
-          <p className="mb-1 text-center text-[11px] font-semibold uppercase tracking-wider text-[#9A8F84]">
+          <p className="mb-1 text-center text-[11px] font-semibold uppercase tracking-wider text-ink-faint">
             Recently generated
           </p>
 
@@ -58,10 +58,10 @@ export function RecentTray({
                     type="button"
                     onClick={() => onSelectRecent(item)}
                     title="View hampter"
-                    className={`block h-16 w-16 overflow-hidden rounded-[18px] border-[4px] border-white bg-white shadow-[0_6px_16px_rgba(31,26,22,0.1)] transition duration-200 active:scale-95 ${
+                    className={`block h-16 w-16 overflow-hidden rounded-[18px] border-[4px] border-surface bg-surface shadow-[0_6px_16px_rgba(31,26,22,0.1)] transition duration-200 active:scale-95 ${
                       isActive
-                        ? 'ring-2 ring-[#D97736]'
-                        : 'ring-1 ring-[#E2D9CE] hover:ring-[#D97736]/70'
+                        ? 'ring-2 ring-accent'
+                        : 'ring-1 ring-line-control hover:ring-accent/70'
                     }`}
                   >
                     <img
@@ -80,7 +80,7 @@ export function RecentTray({
                     }}
                     aria-label="Remove hampter"
                     title="Remove"
-                    className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[#E2D9CE] bg-white text-[#7D736A] shadow-xs transition duration-150 hover:scale-105 hover:border-[#F0C2BA] hover:bg-[#FEF2F0] hover:text-[#B84333] active:scale-95"
+                    className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-line-control bg-surface text-ink-tertiary shadow-xs transition duration-150 hover:scale-105 hover:border-line-danger-hover hover:bg-surface-danger hover:text-ink-danger-soft active:scale-95"
                   >
                     <X className="h-3 w-3 stroke-[2.5]" />
                   </button>
@@ -91,7 +91,7 @@ export function RecentTray({
         </div>
       ) : (
         <div className="flex flex-col items-center">
-          <p className="mb-2 text-center text-[11px] font-medium uppercase tracking-wider text-[#9A8F84]">
+          <p className="mb-2 text-center text-[11px] font-medium uppercase tracking-wider text-ink-faint">
             Example
           </p>
 
@@ -99,13 +99,13 @@ export function RecentTray({
             type="button"
             onClick={() => onSelectExample(randomExample)}
             title="Preview example"
-            className={`group inline-flex items-center gap-2.5 rounded-2xl border bg-white/85 p-2 shadow-[0_4px_14px_rgba(31,26,22,0.05)] backdrop-blur-xs transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(31,26,22,0.09)] active:scale-[0.98] ${
+            className={`group inline-flex items-center gap-2.5 rounded-2xl border bg-surface/85 p-2 shadow-[0_4px_14px_rgba(31,26,22,0.05)] backdrop-blur-xs transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(31,26,22,0.09)] active:scale-[0.98] ${
               randomExample.id === activeId
-                ? 'border-[#D97736]/60 ring-1 ring-[#D97736]/30'
-                : 'border-[#EAE4DC] hover:border-[#D8CFC3]'
+                ? 'border-accent/60 ring-1 ring-accent/30'
+                : 'border-line-soft hover:border-line-hover-soft'
             }`}
           >
-            <span className="h-12 w-12 overflow-hidden rounded-xl bg-[#FAF8F4] ring-1 ring-[#E8E2D9]">
+            <span className="h-12 w-12 overflow-hidden rounded-xl bg-surface-soft ring-1 ring-line-card">
               <img
                 src={randomExample.beforeSrc}
                 alt={`${randomExample.label} original`}
@@ -114,9 +114,9 @@ export function RecentTray({
               />
             </span>
 
-            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#B8AEA2] transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-[#6E655D]" />
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink-divider transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-ink-subtle" />
 
-            <span className="h-12 w-12 overflow-hidden rounded-xl bg-white ring-1 ring-[#E8E2D9]">
+            <span className="h-12 w-12 overflow-hidden rounded-xl bg-surface ring-1 ring-line-card">
               <img
                 src={randomExample.afterSrc}
                 alt={`${randomExample.label} hampter`}
@@ -136,13 +136,13 @@ export function RecentTray({
             aria-modal="true"
             aria-labelledby="delete-hampter-title"
             onClick={() => setConfirmDelete(null)}
-            className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-[#1F1A16]/35 p-4 backdrop-blur-[2px]"
+            className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-scrim/35 p-4 backdrop-blur-[2px]"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="animate-pop-in w-full max-w-xs rounded-3xl border-2 border-white bg-white p-5 text-center shadow-[0_20px_50px_rgba(31,26,22,0.2)] ring-1 ring-[#E8E2D9]"
+              className="animate-pop-in w-full max-w-xs rounded-3xl border-2 border-surface bg-surface p-5 text-center shadow-[0_20px_50px_rgba(31,26,22,0.2)] ring-1 ring-line-card"
             >
-              <div className="mx-auto h-20 w-20 overflow-hidden rounded-2xl border-[4px] border-white bg-white shadow-md ring-1 ring-[#E8E2D9]">
+              <div className="mx-auto h-20 w-20 overflow-hidden rounded-2xl border-[4px] border-surface bg-surface shadow-md ring-1 ring-line-card">
                 <img
                   src={confirmDelete.imageDataUrl}
                   alt="Hampter to remove"
@@ -152,11 +152,11 @@ export function RecentTray({
 
               <h2
                 id="delete-hampter-title"
-                className="mt-3 text-sm font-semibold text-[#1F1A16]"
+                className="mt-3 text-sm font-semibold text-ink"
               >
                 Remove this hampter?
               </h2>
-              <p className="mt-1 text-xs text-[#7D736A]">
+              <p className="mt-1 text-xs text-ink-tertiary">
                 It will be deleted from your browser&apos;s local history.
               </p>
 
@@ -164,7 +164,7 @@ export function RecentTray({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(null)}
-                  className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E5DED4] bg-white px-3 text-xs font-semibold text-[#4A423B] transition hover:bg-[#FAF8F4] active:scale-[0.98]"
+                  className="inline-flex h-10 items-center justify-center rounded-xl border border-line bg-surface px-3 text-xs font-semibold text-ink-soft transition hover:bg-surface-soft active:scale-[0.98]"
                 >
                   Cancel
                 </button>
@@ -174,7 +174,7 @@ export function RecentTray({
                     onDeleteRecent(confirmDelete.id)
                     setConfirmDelete(null)
                   }}
-                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[#C94433] px-3 text-xs font-semibold text-white transition hover:bg-[#B03626] active:scale-[0.98]"
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-action-danger px-3 text-xs font-semibold text-white transition hover:bg-action-danger-hover active:scale-[0.98]"
                 >
                   Remove
                 </button>
