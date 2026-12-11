@@ -1,0 +1,40 @@
+name: Deploy Become Hampter
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: become-hampter-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: Production
+      url: https://becomehampter.jeroen-bolhuis.nl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.4
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npx --yes wrangler@4.173.1 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Verify the deployed build
+        run: |
+          asset=$(grep -oE 'src="/assets/index-[^"]+\.js"' dist/index.html)
+          curl --silent --show-error --fail --retry 4 --retry-delay 3 \
+            "https://becomehampter.jeroen-bolhuis.nl/?deploy=$GITHUB_SHA" --output "$RUNNER_TEMP/production.html"
+          grep -Fq "$asset" "$RUNNER_TEMP/production.html"

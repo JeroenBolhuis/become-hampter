@@ -57,7 +57,9 @@ npm run preview
 
 ## Deployment
 
-Configured for Cloudflare Workers Static Assets in `wrangler.jsonc`:
+Pushes to `main` deploy to Cloudflare Workers through the GitHub Actions **Deploy Become Hampter** workflow. It uses the `CLOUDFLARE_API_TOKEN` secret and `CLOUDFLARE_ACCOUNT_ID` variable from the **Production** environment, then checks that the live site serves the new build.
+
+To deploy manually with authenticated Wrangler credentials:
 
 ```bash
 npm run build
